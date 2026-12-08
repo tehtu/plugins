@@ -1,0 +1,104 @@
+# Tehtu Accounts Setup Guide
+
+Tehtu Accounts is a skills plugin for Claude. It bundles no local server,
+executable, or credentials: every accounting tool is discovered from the hosted
+Tehtu MCP connector at `https://tehtu.app/mcp` declared in `.mcp.json`.
+
+## Install the plugin
+
+### Claude Code (one-step install)
+
+```text
+/plugin install tehtu-accounts --marketplace tehtu/plugins
+```
+
+Or from your terminal:
+
+```sh
+claude plugin marketplace add tehtu/plugins
+claude plugin install tehtu-accounts@tehtu
+```
+
+To test directly from a local checkout without installing:
+
+```sh
+claude --plugin-dir ./plugins/tehtu-accounts
+```
+
+### Claude Desktop / Cowork
+
+Add the `tehtu/plugins` marketplace in **Cowork → Customize → Plugins**, enable
+**Tehtu Accounts**, and start a **new** chat or Cowork task so the skills load.
+
+## Prerequisites
+
+- A Tehtu account (open sign-up at `https://tehtu.app/login?register=1`) and
+  membership in the Estonian company you work with.
+- Permissions chosen when connecting Tehtu via OAuth:
+  - **Read only** (`accounting:read`, default): read companies, invoices,
+    offers, contacts, chart of accounts, balances, reports, setup status, and
+    previews.
+  - **Bookkeeping** (`accounting:write`): create/update draft invoices, offers,
+    contacts, payments, purchase drafts, connector feedback, and enabled
+    operational writes.
+  - **Bookkeeping and company settings** (`accounting:admin`, owners/admins
+    only): change company profile, VAT registration, accounting defaults,
+    invoice settings, and bank accounts.
+  - **Email sending** (`accounting:send`, optional checkbox): send invoice
+    emails, reminders, and offer emails when enabled by the operator.
+
+## Connect Tehtu once
+
+Do not add a second manual MCP connection for `https://tehtu.app/mcp` alongside
+the plugin's connector. If Tehtu Accounts is already connected manually under
+**Settings → Connectors**, leave the plugin's connector row disconnected so
+Claude sees one clean set of Tehtu tools instead of duplicates.
+
+Each team member connects their own Tehtu account on their own seat. You can
+change confirmation frequency (`always`, `external_only`, or `never`), toggle
+email sending, or revoke access at any time in Tehtu under
+**Settings → Account security → Connected apps**.
+
+## Available commands and skills
+
+After installing and starting a **new** conversation, type `/` to confirm these
+skills are listed:
+
+| Command / Skill | Purpose |
+| --- | --- |
+| `/tehtu-accounts:configure` | Standard finish-setup entry point (runs `onboard`) |
+| `/tehtu-accounts:onboard` | Guided company setup, VAT onboarding, opening balances, intake email, employees, and next-step recommendation |
+| `/tehtu-accounts:switch-company` | Explicitly choose or switch the active company and clear prior IDs/approvals |
+| `/tehtu-accounts:create-reports` | Financial statements, account balances, overdue receivables, live and snapshot HTML report Artifacts, provenance tracing (`report_trace`), and optional scheduled updates |
+| `/tehtu-accounts:bank-matching` | Review bank transactions, match bank rows to payments or journal lines, record payments from EUR bank rows, and inspect reconciliations |
+| `/tehtu-accounts:kmd-filing` | Estonian VAT return (KMD) readiness, preview, status, e-MTA grant guide, conditional 2FA send, and TSD hand-off |
+| `/tehtu-accounts:tehtu-workflow` | Core bookkeeping workflow for invoices, offers, email sending, contacts, completed payments, expense drafts, credit notes, recurring templates, document review, purchase orders, and uncertain-write recovery |
+| `/tehtu-accounts:tehtu-invoice-vat-mismatch` | Supplier invoice VAT rounding differences (up to 0.50 EUR) with rounding row and disclosure |
+| `/tehtu-accounts:tehtu-feedback` | Submit PII-scrubbed, user-approved connector feedback (`feedback_send`) to the Tehtu product team |
+
+## Live and snapshot report Artifacts
+
+- **Live Artifacts (`live-report.html`):** rerun `list_companies` and
+  `generate_report` through the configured Tehtu Accounts connector on open and
+  on Refresh. Requires Tehtu Accounts under **Settings → Connectors** on
+  claude.ai and artifact connectors enabled under **Settings → Capabilities**.
+  When sharing a live Artifact, **"Viewer's access"** runs queries under each
+  viewer's own Tehtu connection, whereas **"Your access"** queries Tehtu using
+  the publisher's connection and shows results to anyone who can open the share
+  link (use a static snapshot if you do not want to share live connector access).
+- **Snapshot Artifacts (`report-snapshot.html`):** static self-contained HTML
+  showing exact Tehtu figures as of generation time; they do not auto-refresh
+  when reopened.
+- **Scheduled updates (Claude Cowork):** ask `/tehtu-accounts:create-reports` to
+  set up a strictly read-only recurring task (daily, weekdays, or weekly) that
+  generates a fresh snapshot with current Tehtu data.
+
+## What stays in the Tehtu app
+
+- Live bank feed authorization and completing bank reconciliations.
+- SMTP password configuration, period locks, and member invitations.
+- Employee personal identification codes and payout bank accounts.
+- Payroll returns (TSD), and KMD approval/sending unless the company's named
+  filer explicitly enables assistant KMD sending (`filing_send`) with 2FA.
+- Bank transfers: recording a payment updates the books only and never initiates
+  a bank transfer.

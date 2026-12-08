@@ -1,0 +1,5 @@
+.DS_Store
+*.swp
+evals/results/
+plugins/tehtu-accounts/evals/results/
+**/evals/results/

@@ -1,0 +1,96 @@
+# Tehtu Accounts Claude plugin
+
+This Claude plugin bundle provides nine focused Tehtu bookkeeping skills (plus
+on-demand references, live and snapshot report Artifact templates, and an eval
+suite) and one remote MCP connection at `https://tehtu.app/mcp`. Tools and
+their schemas are discovered from MCP; the bundle contains no tool definitions
+or credentials.
+
+For the hosted connector's read and write tools, see the
+[MCP tools reference](https://docs.tehtu.com/MCP_TOOLS)
+([Estonian](https://docs.tehtu.com/et/MCP_TOOLS)). For full installation and
+connection guidance, see [SETUP.md](./SETUP.md).
+
+## Install
+
+In Claude Code (2.1.275 or later):
+
+```text
+/plugin install tehtu-accounts --marketplace tehtu/plugins
+```
+
+Or from your shell:
+
+```sh
+claude plugin marketplace add tehtu/plugins
+claude plugin install tehtu-accounts@tehtu
+```
+
+## Readiness
+
+This plugin is published via the public `tehtu/plugins` GitHub marketplace.
+Tehtu Accounts is an alpha with open sign-up at `https://tehtu.app`; a Tehtu
+account and company membership are required. Anthropic Plugin Directory review,
+verified publisher status, and live cross-surface acceptance remain tracked in
+the directory submission process.
+
+The manifest's author is **OÜ HMB tech**, the company that operates Tehtu
+Accounts and holds the copyright in `LICENSE`.
+
+## Contents
+
+- `.claude-plugin/plugin.json`: Claude manifest, version `0.3.0`, display name
+  `Tehtu Accounts`, licence `LicenseRef-Tehtu-Proprietary` (an SPDX reference
+  to the proprietary notice in `LICENSE`).
+- `.claude-plugin/icon.png`: the 512x512 Tehtu listing logo.
+- `.mcp.json`: one HTTP MCP server at `https://tehtu.app/mcp` with a factual
+  connector description.
+- `SETUP.md`: setup walkthrough, single-connection guidance, available `/`
+  commands, and live/snapshot Artifact notes.
+- `evals/`: six `claude plugin eval` cases covering onboarding terms checks,
+  live/snapshot reporting, KMD submit_mode ordering, supplier VAT mismatches,
+  bank matching approval, and PII-scrubbed feedback submission.
+- `LICENSE`: the all-rights-reserved notice of OÜ HMB tech. Tehtu Accounts is
+  proprietary software; the notice lets people install and run the unmodified
+  plugin only to use the Tehtu Accounts service under its
+  [Terms of service](https://tehtu.com/terms).
+
+### Skills
+
+| Skill | Invocation | Purpose |
+| --- | --- | --- |
+| `skills/configure/SKILL.md` | Slash command only (`/tehtu-accounts:configure`) | Standard host finish-setup entry point; delegates immediately to `onboard`. |
+| `skills/onboard/SKILL.md` (+ `references/vat-onboarding.md`) | Model or `/tehtu-accounts:onboard` | Guided company setup: `get_setup_status`, `create_company` (with `terms_accepted`), profile, VAT registration and grouped VAT onboarding, `sales_vat_default`, accounting defaults, ledger/bank/payment accounts, invoice settings and numbering, email hand-off, intake addresses and Gmail confirmation, opening balances, period lock and members hand-offs, employees, and one next-step suggestion. |
+| `skills/switch-company/SKILL.md` | Slash command only (`/tehtu-accounts:switch-company`) | Explicit company selector that clears prior `tenant_id`, entity IDs, previews, and approvals on switch. |
+| `skills/create-reports/SKILL.md` (+ `references/live-artifact.md`, `references/scheduled-updates.md`, `assets/live-report.html`, `assets/report-snapshot.html`) | Model or `/tehtu-accounts:create-reports` | Financial statements (`trial_balance`, `balance_sheet`, `income_statement`, `cash_flow`), account balances, overdue receivables, `report_trace` provenance drills, live and snapshot HTML Artifacts, chat tables, local files, and optional scheduled refreshes. |
+| `skills/bank-matching/SKILL.md` | Model or `/tehtu-accounts:bank-matching` | Unmatched bank rows (`banking`), payment and journal-line matching (`bank_matching`), recording payments from EUR bank rows (`bank_payments`), reconciliation status reads, and Tehtu hand-offs. |
+| `skills/kmd-filing/SKILL.md` | Model or `/tehtu-accounts:kmd-filing` | Estonian KMD readiness, preview, status, e-MTA access right guide, conditional 2FA assistant KMD send (`filing_send`), and TSD hand-off. |
+| `skills/tehtu-workflow/SKILL.md` | Model or `/tehtu-accounts:tehtu-workflow` | Core bookkeeping workflow: confirmation modes, company/ID resolution, draft invoices, Business Register lookup and contacts, completed payments, invoice/offer email sending, offers, expense document drafts, invoice actions, recurring templates, credit notes, document review, purchase orders, products/assets/expense reports, SmartAccounts migration, and uncertain-write recovery. |
+| `skills/tehtu-invoice-vat-mismatch/SKILL.md` | Model or `/tehtu-accounts:tehtu-invoice-vat-mismatch` | Supplier invoice VAT rounding differences (up to 0.50 EUR) using server-derived rounding rows and owner disclosure (`expenses` group). |
+| `skills/tehtu-feedback/SKILL.md` | Model or `/tehtu-accounts:tehtu-feedback` | PII-scrubbed, user-approved connector feedback submission via `feedback_send` (`feedback` group). |
+
+There are no hooks, executables, embedded headers, tokens, client secrets or
+gateway secrets. OAuth connection setup belongs to the client and service. Do
+not add a second manual MCP connection alongside the plugin for the same
+service.
+
+## Local validation and testing
+
+```sh
+claude --version
+claude plugin validate --strict .
+claude plugin validate --strict --profile directory .
+claude --plugin-dir .
+```
+
+Both strict local validation and the directory profile passed with zero errors
+and zero advice on the 0.3.0 bundle (`claude` CLI 2.1.339).
+
+## Official references
+
+- [Manifest schema and validation](https://code.claude.com/docs/en/plugins/manifest-reference)
+- [Plugin components and MCP discovery](https://code.claude.com/docs/en/plugins/components#mcp-servers)
+- [Release preparation and directory submission](https://code.claude.com/docs/en/plugins/publish)
+- [MCP HTTP configuration and authentication](https://code.claude.com/docs/en/mcp)
+- [Skill format](https://code.claude.com/docs/en/skills)
+- [Directory pre-submission checklist](https://claude.com/docs/plugins/pre-submission-checklist)

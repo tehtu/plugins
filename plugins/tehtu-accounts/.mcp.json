@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "tehtu-accounts": {
+      "type": "http",
+      "url": "https://tehtu.app/mcp",
+      "description": "Tehtu Accounts connects Claude to Estonian company bookkeeping in Tehtu (tehtu.app) for company setup, financial reports, draft invoices and offers, payments, bank matching, expense drafts, and KMD VAT return review."
+    }
+  }
+}
