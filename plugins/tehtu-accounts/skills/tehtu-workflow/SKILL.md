@@ -297,6 +297,7 @@ Before using any of the optional or domain-specific tool groups below, read
 - **Expense document review into purchase drafts** (`expenses`)
 - **Invoice actions, recurring templates, and credit notes** (`invoice_actions`, `recurring`, `invoice_corrections`)
 - **Document review, purchase orders, products, fixed assets, expense reports, and migrations** (`document_review`, `purchase_orders`, `products`, `assets`, `expense_reports`, `migration`)
+- **Error and connector feedback** (`feedback`): whenever any Tehtu tool or migration call hits an unexpected error, wrong result, or missing capability, offer to send a scrubbed report via `tehtu-feedback` (`feedback_send`, after showing exact text for user approval)
 
 ## Unknown write outcome and recovery
 

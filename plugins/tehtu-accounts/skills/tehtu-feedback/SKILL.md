@@ -1,14 +1,15 @@
 ---
 name: tehtu-feedback
-description: Send user-approved feedback about the Tehtu Accounts MCP connector or Claude plugin (a tool error, wrong result, missing capability, confusing workflow, or praise) to the Tehtu product team via `feedback_send`. Use when the user invokes /tehtu-feedback or asks to report a connector bug, wrong answer, missing MCP feature, or give feedback on Tehtu in Claude.
-compatibility: Requires the connected Tehtu Accounts MCP tools and the operator-enabled `feedback` tool group (`feedback_send`) with `accounting:write` permission. When `feedback_send` is not listed, guides the user to Tehtu's in-app feedback form or `support@tehtu.app`.
+description: Send user-approved feedback or error reports about the Tehtu Accounts MCP connector, migration tools, or plugin (a tool error, migration failure, wrong result, missing capability, confusing workflow, or praise) to the Tehtu product team via `feedback_send`. Use when the user invokes /tehtu-feedback, asks to report a bug/error, or hits an unexpected tool or migration failure.
+compatibility: Requires the connected Tehtu Accounts MCP tools (`feedback_send` in the `feedback` group) with `accounting:write` permission. When `feedback_send` is not listed, guides the user to Tehtu's in-app feedback form or `support@tehtu.app`.
 ---
 
 # Send Tehtu connector feedback
 
 Collect one concise report about the Tehtu Accounts connector (its tools,
-skills, and results), scrub all sensitive company or personal data, show the
-exact report to the user, and send it only after an explicit yes.
+migration workflow, skills, and results), scrub all sensitive company or
+personal data, show the exact report to the user, and send it to the Tehtu
+product feedback endpoint (`feedback_send`) only after an explicit yes.
 
 ## 1. Check availability
 
@@ -31,8 +32,9 @@ two alternatives: submit feedback inside Tehtu (`https://tehtu.app`) or email
      happened instead, which tool(s) ran and what error code came back, and any
      suspected cause flagged as a guess.
    - `tool_name` / `skill`: optional snake_case/kebab-case names when known.
-   - `idempotency_key`: generate one fresh unique key for this report (8 to 200
-     characters) and reuse it only when retrying the identical report.
+   - `idempotency_key`: generate one fresh unique key for this report (8 to 128
+     characters, matching `A-Za-z0-9_-`) and reuse it only when retrying the
+     identical report.
 3. **Mandatory PII and company-data scrub:** remove all company names, customer
    or supplier names, personal names, personal identification codes, IBANs,
    email addresses, invoice numbers, UUIDs, and exact monetary amounts. Describe

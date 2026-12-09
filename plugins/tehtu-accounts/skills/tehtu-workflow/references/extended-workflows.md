@@ -170,4 +170,13 @@ sentence).
   `resume_from_run_id` rather than starting a new run. Inspect prior runs and
   post-run reconciliation checks with `migration_list_runs` and
   `migration_run_status`. Report a completed migration only when the run
-  finished cleanly and `reconciliation.checks_passed` is true.
+  finished cleanly and `reconciliation.checks_passed` is true. If any
+  migration step, validation check, or reconciliation check hits an unexpected
+  error or blocker, explain what happened and offer to send a scrubbed error
+  report to the Tehtu team via `tehtu-feedback` (`feedback_send`,
+  `/tehtu-accounts:tehtu-feedback`) after showing the exact text for approval.
+- **Error and connector feedback (`feedback`):** whenever any Tehtu tool call
+  returns an unexpected error, wrong result, or missing capability, offer to
+  report it via `tehtu-feedback` (`feedback_send` on
+  `POST /api/v1/me/feature-requests`, scrubbed of all company/customer PII and
+  UUIDs, and sent only after the user approves the shown text).
