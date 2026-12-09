@@ -1,6 +1,6 @@
 {
   "name": "tehtu-accounts",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Estonian bookkeeping in Tehtu Accounts: company setup, live and snapshot financial reports, draft invoices, offers, bank matching, expenses, KMD VAT return checks, and connector feedback.",
   "author": {
     "name": "OÜ HMB tech",
@@ -44,8 +44,8 @@
       "Prepare a trial balance and income statement for last month in Tehtu",
       "Help me finish setting up my Estonian company in Tehtu Accounts"
     ],
-    "composerIcon": "./.claude-plugin/icon.png",
-    "logo": "./.claude-plugin/icon.png",
+    "composerIcon": "./assets/icon.png",
+    "logo": "./assets/icon.png",
     "screenshots": [],
     "brandColor": "#183D30"
   }

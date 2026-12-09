@@ -1,9 +1,10 @@
 # Tehtu Accounts Setup Guide
 
-Tehtu Accounts is a skills plugin for Claude and OpenAI Codex. It bundles no
-local server, executable, or credentials: every accounting tool is discovered
-from the hosted Tehtu MCP connector at `https://tehtu.app/mcp` declared in
-`.mcp.json`.
+Tehtu Accounts is a skills plugin for Claude, OpenAI Codex, and Google
+Antigravity. It bundles no local server, executable, or credentials: every
+accounting tool is discovered from the hosted Tehtu MCP connector at
+`https://tehtu.app/mcp` declared in `.mcp.json` (Claude/Codex) and
+`mcp_config.json` (Antigravity).
 
 ## Install the plugin
 
@@ -48,6 +49,20 @@ connection: do not keep both the plugin connector and a manual
 In Codex, live report Artifacts (`live-report.html`, which require claude.ai
 connector Artifacts) automatically fall back to static HTML snapshots
 (`report-snapshot.html`) or Markdown tables.
+
+### Google Antigravity (AGY)
+
+```sh
+agy plugin install https://github.com/tehtu/plugins/tree/main/plugins/tehtu-accounts
+```
+
+After installing, open **Settings → Customizations → Installed MCP Servers**
+(or **Additional Options (...) → MCP Servers**) and click **Authenticate** next
+to `tehtu` to complete browser OAuth with Tehtu. Use one Tehtu connection: do
+not keep a duplicate manual entry for `https://tehtu.app/mcp` in
+`~/.gemini/config/mcp_config.json` alongside the plugin. In Antigravity, live
+report Artifacts (`live-report.html`) fall back automatically to static HTML
+snapshots (`report-snapshot.html`) or Markdown tables.
 
 ## Prerequisites
 

@@ -1,13 +1,13 @@
 <p>
   <a href="https://tehtu.com">
-    <img src="plugins/tehtu-accounts/.claude-plugin/icon.png" alt="Tehtu Accounts" width="64" height="64">
+    <img src="plugins/tehtu-accounts/assets/icon.png" alt="Tehtu Accounts" width="64" height="64">
   </a>
 </p>
 
 # Tehtu Plugins
 
-Official Claude and OpenAI Codex plugin marketplace for **Tehtu Accounts**
-([tehtu.com](https://tehtu.com) · [app](https://tehtu.app) · [docs](https://docs.tehtu.com)),
+Official Claude, OpenAI Codex, and Google Antigravity plugin marketplace for
+**Tehtu Accounts** ([tehtu.com](https://tehtu.com) · [app](https://tehtu.app) · [docs](https://docs.tehtu.com)),
 operated by OÜ HMB tech.
 
 > [!IMPORTANT]
@@ -77,6 +77,18 @@ codex plugin marketplace upgrade tehtu
 
 Use one Tehtu connection: do not keep both the plugin connector and a manual
 `codex mcp add tehtu` connection at the same time.
+
+### Google Antigravity (AGY)
+
+```sh
+agy plugin install https://github.com/tehtu/plugins/tree/main/plugins/tehtu-accounts
+```
+
+After installing, open **Settings → Customizations → Installed MCP Servers**
+and click **Authenticate** next to `tehtu` to complete browser OAuth with
+Tehtu. Use one Tehtu connection: do not keep a duplicate manual entry for
+`https://tehtu.app/mcp` in `~/.gemini/config/mcp_config.json` alongside the
+plugin.
 
 ## Documentation and Links
 
