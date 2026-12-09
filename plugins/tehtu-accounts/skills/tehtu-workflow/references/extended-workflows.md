@@ -163,10 +163,26 @@ sentence).
   centers; use `prepare_opening_balances` / `post_opening_balances` for
   opening balances, `prepare_bank_account` / `create_bank_account` for bank
   accounts, and Tehtu for employees, expense reports, inventory, fixed
-  assets, or tax history). Run `migration_validate` and `migration_plan` before any write,
-  confirm the exact bundle and counts with the user, and call
-  `migration_execute` with `confirmed: true` (always confirmed, never
-  automatic). On step failure, reuse the returned run `id` via
+  assets, or tax history). Run `migration_validate` and `migration_plan` before any write
+  (both are read-only and write nothing), confirm the exact bundle and counts with the user,
+  and call `migration_execute` with `confirmed: true` (always confirmed, never
+  automatic). Historical `invoices` import subledger records only (no GL journal entries).
+  For `payments`: rows with `journal_reference` (or `reference` without `settlement_account_code`)
+  link atomically to the existing posted journal on `payment_date` and **never create a duplicate
+  journal entry** (pass `post_journal_entries: true` when importing `journal_entries` in the same
+  bundle so those journals are posted before the payment step runs); rows with
+  `settlement_account_code` and no `journal_reference` create and post a new balanced payment
+  journal (base currency only); unjournaled payment rows are refused. Including `invoice_number`
+  (or `invoice_id`) and `allocation_amount` (defaults to `amount`) on payment rows records the
+  allocation and updates each invoice's `amount_paid` and `status` (`PAID`/`PARTIALLY_PAID`) so
+  paid invoices do not stay open (and historical `PAID` invoices with pre-populated `amount_paid`
+  link cleanly without double-counting). In the web app, historical payment import lives on
+  `/migration` (not `/payments`), and legacy `/migration/service` links redirect there. Validation
+  and planning check schemas and step order without writing; journal lookup and settlement checks
+  run per payment row during `migration_execute`, skipping unmatched rows rather than duplicating
+  journals, so do not ask the user for a separate test company just to verify that
+  `journal_reference` does not duplicate journal entries.
+  On step failure, reuse the returned run `id` via
   `resume_from_run_id` rather than starting a new run. Inspect prior runs and
   post-run reconciliation checks with `migration_list_runs` and
   `migration_run_status`. Report a completed migration only when the run
