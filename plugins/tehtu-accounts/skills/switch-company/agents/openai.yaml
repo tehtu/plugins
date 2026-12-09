@@ -1,0 +1,6 @@
+interface:
+  display_name: "Switch Tehtu Company"
+  short_description: "Switch the active Tehtu company and clear prior state"
+
+policy:
+  allow_implicit_invocation: false

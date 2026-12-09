@@ -1,0 +1,6 @@
+interface:
+  display_name: "Configure Tehtu Accounts"
+  short_description: "Start guided Tehtu company setup and onboarding"
+
+policy:
+  allow_implicit_invocation: false

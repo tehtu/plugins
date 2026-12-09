@@ -1,15 +1,21 @@
-# Tehtu Accounts Claude plugin
+<p>
+  <a href="https://tehtu.com">
+    <img src=".claude-plugin/icon.png" alt="Tehtu Accounts" width="64" height="64">
+  </a>
+</p>
 
-This Claude plugin bundle provides nine focused Tehtu bookkeeping skills (plus
-on-demand references, live and snapshot report Artifact templates, and an eval
-suite) and one remote MCP connection at `https://tehtu.app/mcp`. Tools and
-their schemas are discovered from MCP; the bundle contains no tool definitions
-or credentials.
+# Tehtu Accounts plugin (Claude & Codex)
 
-For the hosted connector's read and write tools, see the
-[MCP tools reference](https://docs.tehtu.com/MCP_TOOLS)
-([Estonian](https://docs.tehtu.com/et/MCP_TOOLS)). For full installation and
-connection guidance, see [SETUP.md](./SETUP.md).
+This dual-platform plugin bundle for Claude and Codex provides nine focused
+Tehtu bookkeeping skills (plus on-demand references, live and snapshot report
+Artifact templates, and an eval suite) and one remote MCP connection at
+`https://tehtu.app/mcp`. Tools and their schemas are discovered from MCP; the
+bundle contains no tool definitions or credentials.
+
+- **Tehtu Accounts:** [tehtu.com](https://tehtu.com) · [Sign up / Sign in](https://tehtu.app/login?register=1) · [Marketplace repository](https://github.com/tehtu/plugins)
+- **Setup and guides:** [SETUP.md](./SETUP.md) · [Claude & Codex guide](https://docs.tehtu.com/CLAUDE_GUIDE) ([Estonian](https://docs.tehtu.com/et/CLAUDE_GUIDE)) · [Getting started](https://docs.tehtu.com/GETTING_STARTED) ([Estonian](https://docs.tehtu.com/et/GETTING_STARTED))
+- **Tools and automation:** [MCP tools reference](https://docs.tehtu.com/MCP_TOOLS) ([Estonian](https://docs.tehtu.com/et/MCP_TOOLS)) · [Accounting recipes](https://docs.tehtu.com/RECIPES) ([Estonian](https://docs.tehtu.com/et/RECIPES)) · [Tehtu CLI](https://docs.tehtu.com/CLI_INSTALL) · [Accounts API](https://docs.tehtu.com/ACCOUNTS_API)
+- **Support and legal:** [FAQ](https://docs.tehtu.com/FAQ) (`support@tehtu.app`) · [Privacy Policy](https://tehtu.com/privacy) · [Terms of Service](https://tehtu.com/terms)
 
 ## Install
 
@@ -26,6 +32,14 @@ claude plugin marketplace add tehtu/plugins
 claude plugin install tehtu-accounts@tehtu
 ```
 
+In OpenAI Codex CLI:
+
+```sh
+codex plugin marketplace add tehtu/plugins
+codex plugin add tehtu-accounts@tehtu
+codex mcp login tehtu-accounts
+```
+
 ## Readiness
 
 This plugin is published via the public `tehtu/plugins` GitHub marketplace.
@@ -39,9 +53,11 @@ Accounts and holds the copyright in `LICENSE`.
 
 ## Contents
 
-- `.claude-plugin/plugin.json`: Claude manifest, version `0.3.0`, display name
+- `.claude-plugin/plugin.json`: Claude manifest, version `0.4.0`, display name
   `Tehtu Accounts`, licence `LicenseRef-Tehtu-Proprietary` (an SPDX reference
   to the proprietary notice in `LICENSE`).
+- `.codex-plugin/plugin.json`: Codex manifest, version `0.4.0`, pointing to
+  `./skills/` and `./.mcp.json` under the same proprietary licence.
 - `.claude-plugin/icon.png`: the 512x512 Tehtu listing logo.
 - `.mcp.json`: one HTTP MCP server at `https://tehtu.app/mcp` with a factual
   connector description.
@@ -84,7 +100,8 @@ claude --plugin-dir .
 ```
 
 Both strict local validation and the directory profile passed with zero errors
-and zero advice on the 0.3.0 bundle (`claude` CLI 2.1.339).
+and zero advice on the 0.4.0 bundle (`claude` CLI 2.1.339), and marketplace
+discovery passed on `codex-cli` 0.174.0.
 
 ## Official references
 

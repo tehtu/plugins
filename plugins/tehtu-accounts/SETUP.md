@@ -1,8 +1,9 @@
 # Tehtu Accounts Setup Guide
 
-Tehtu Accounts is a skills plugin for Claude. It bundles no local server,
-executable, or credentials: every accounting tool is discovered from the hosted
-Tehtu MCP connector at `https://tehtu.app/mcp` declared in `.mcp.json`.
+Tehtu Accounts is a skills plugin for Claude and OpenAI Codex. It bundles no
+local server, executable, or credentials: every accounting tool is discovered
+from the hosted Tehtu MCP connector at `https://tehtu.app/mcp` declared in
+`.mcp.json`.
 
 ## Install the plugin
 
@@ -29,6 +30,24 @@ claude --plugin-dir ./plugins/tehtu-accounts
 
 Add the `tehtu/plugins` marketplace in **Cowork → Customize → Plugins**, enable
 **Tehtu Accounts**, and start a **new** chat or Cowork task so the skills load.
+
+### OpenAI Codex CLI
+
+```sh
+codex plugin marketplace add tehtu/plugins
+codex plugin add tehtu-accounts@tehtu
+codex mcp login tehtu-accounts
+```
+
+`codex plugin add` registers the bundled `tehtu-accounts` MCP server without
+signing in; run `codex mcp login tehtu-accounts` (or `/mcp login tehtu-accounts`
+inside a Codex session) to complete browser OAuth with Tehtu. Use one Tehtu
+connection: do not keep both the plugin connector and a manual
+`codex mcp add tehtu` connection at the same time.
+
+In Codex, live report Artifacts (`live-report.html`, which require claude.ai
+connector Artifacts) automatically fall back to static HTML snapshots
+(`report-snapshot.html`) or Markdown tables.
 
 ## Prerequisites
 
@@ -61,20 +80,22 @@ email sending, or revoke access at any time in Tehtu under
 
 ## Available commands and skills
 
-After installing and starting a **new** conversation, type `/` to confirm these
-skills are listed:
+After installing and starting a **new** conversation, invoke skills explicitly
+with `/tehtu-accounts:<skill>` in Claude Code, or pick them via `/skills` or
+`$tehtu-accounts:<skill>` in Codex CLI (for example `$tehtu-accounts:configure`
+or `$tehtu-accounts:switch-company`):
 
-| Command / Skill | Purpose |
-| --- | --- |
-| `/tehtu-accounts:configure` | Standard finish-setup entry point (runs `onboard`) |
-| `/tehtu-accounts:onboard` | Guided company setup, VAT onboarding, opening balances, intake email, employees, and next-step recommendation |
-| `/tehtu-accounts:switch-company` | Explicitly choose or switch the active company and clear prior IDs/approvals |
-| `/tehtu-accounts:create-reports` | Financial statements, account balances, overdue receivables, live and snapshot HTML report Artifacts, provenance tracing (`report_trace`), and optional scheduled updates |
-| `/tehtu-accounts:bank-matching` | Review bank transactions, match bank rows to payments or journal lines, record payments from EUR bank rows, and inspect reconciliations |
-| `/tehtu-accounts:kmd-filing` | Estonian VAT return (KMD) readiness, preview, status, e-MTA grant guide, conditional 2FA send, and TSD hand-off |
-| `/tehtu-accounts:tehtu-workflow` | Core bookkeeping workflow for invoices, offers, email sending, contacts, completed payments, expense drafts, credit notes, recurring templates, document review, purchase orders, and uncertain-write recovery |
-| `/tehtu-accounts:tehtu-invoice-vat-mismatch` | Supplier invoice VAT rounding differences (up to 0.50 EUR) with rounding row and disclosure |
-| `/tehtu-accounts:tehtu-feedback` | Submit PII-scrubbed, user-approved connector feedback (`feedback_send`) to the Tehtu product team |
+| Skill | Claude command | Codex selector | Purpose |
+| --- | --- | --- | --- |
+| `configure` | `/tehtu-accounts:configure` | `$tehtu-accounts:configure` | Explicit setup entry point (runs `onboard`) |
+| `onboard` | `/tehtu-accounts:onboard` | `$tehtu-accounts:onboard` | Guided company setup, VAT onboarding, opening balances, intake email, employees, and next-step recommendation |
+| `switch-company` | `/tehtu-accounts:switch-company` | `$tehtu-accounts:switch-company` | Explicitly choose or switch the active company and clear prior IDs/approvals |
+| `create-reports` | `/tehtu-accounts:create-reports` | `$tehtu-accounts:create-reports` | Financial statements, account balances, overdue receivables, live and snapshot HTML report Artifacts, provenance tracing (`report_trace`), and optional scheduled updates |
+| `bank-matching` | `/tehtu-accounts:bank-matching` | `$tehtu-accounts:bank-matching` | Review bank transactions, match bank rows to payments or journal lines, record payments from EUR bank rows, and inspect reconciliations |
+| `kmd-filing` | `/tehtu-accounts:kmd-filing` | `$tehtu-accounts:kmd-filing` | Estonian VAT return (KMD) readiness, preview, status, e-MTA grant guide, conditional 2FA send, and TSD hand-off |
+| `tehtu-workflow` | `/tehtu-accounts:tehtu-workflow` | `$tehtu-accounts:tehtu-workflow` | Core bookkeeping workflow for invoices, offers, email sending, contacts, completed payments, expense drafts, credit notes, recurring templates, document review, purchase orders, and uncertain-write recovery |
+| `tehtu-invoice-vat-mismatch` | `/tehtu-accounts:tehtu-invoice-vat-mismatch` | `$tehtu-accounts:tehtu-invoice-vat-mismatch` | Supplier invoice VAT rounding differences (up to 0.50 EUR) with rounding row and disclosure |
+| `tehtu-feedback` | `/tehtu-accounts:tehtu-feedback` | `$tehtu-accounts:tehtu-feedback` | Submit PII-scrubbed, user-approved connector feedback (`feedback_send`) to the Tehtu product team |
 
 ## Live and snapshot report Artifacts
 

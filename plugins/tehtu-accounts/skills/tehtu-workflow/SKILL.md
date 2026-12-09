@@ -1,7 +1,7 @@
 ---
 name: tehtu-workflow
-description: Core Tehtu Accounts bookkeeping workflow for company/ID selection, confirmation modes, invoice lookup and delivery history, draft invoice preparation and edits, contacts and Business Register lookup, recording completed payments, previewing and sending invoice emails, offers and offer emails, expense document review into purchase drafts, invoice actions, credit notes, recurring invoices, document evidence review, purchase orders, products/assets/expense reports, SmartAccounts migration hand-off, and uncertain-write recovery. Requires the connected Tehtu MCP tools. Delegates setup to `onboard`, company switching to `switch-company`, reports to `create-reports`, bank matching to `bank-matching`, KMD/TSD to `kmd-filing`, supplier VAT rounding mismatches to `tehtu-invoice-vat-mismatch`, and connector feedback to `tehtu-feedback`.
-compatibility: Requires the connected Tehtu Accounts MCP tools. Optional groups (invoice_send, offers, offer_send, expenses, invoice_actions, invoice_corrections, document_review, purchase_orders, recurring, products, assets, expense_reports, smartaccounts_sync, feedback) apply only when listed by the connected server.
+description: Core Tehtu Accounts bookkeeping workflow for company/ID selection, confirmation modes, invoice lookup and delivery history, draft invoice preparation and edits, contacts and Business Register lookup, recording completed payments, previewing and sending invoice emails, offers and offer emails, expense document review into purchase drafts, invoice actions, credit notes, recurring invoices, document evidence review, purchase orders, products/assets/expense reports, platform-independent migration, and uncertain-write recovery. Requires the connected Tehtu MCP tools. Delegates setup to `onboard`, company switching to `switch-company`, reports to `create-reports`, bank matching to `bank-matching`, KMD/TSD to `kmd-filing`, supplier VAT rounding mismatches to `tehtu-invoice-vat-mismatch`, and connector feedback to `tehtu-feedback`.
+compatibility: Requires the connected Tehtu Accounts MCP tools. Optional groups (invoice_send, offers, offer_send, expenses, invoice_actions, invoice_corrections, document_review, purchase_orders, recurring, products, assets, expense_reports, migration, feedback) apply only when listed by the connected server.
 ---
 
 # Tehtu accounting workflow
@@ -439,13 +439,21 @@ sentence).
   `list_fixed_assets`/`get_fixed_asset`/`list_depreciation_receipts`,
   `list_expense_reports`/`get_expense_report`. For `create_product` and
   `update_product`, show exact details and follow the active confirmation mode.
-- **SmartAccounts migration (`smartaccounts_sync`):** start with
-  `migration_readiness` and `migration_status` / `migration_review_summary` /
-  `migration_result`. Follow each tool's `show_to_user` and `commit_arguments`
-  strictly; stage approvals and recovery require `migration_prepare_approval`
-  plus the user's emailed 8-digit code (and authenticator code when enabled),
-  never fetched or guessed by Claude. Report migrated true only when
-  `migration_result` proves it.
+- **Platform-independent migration (`migration`):** call `migration_presets` to
+  inspect supported provider presets and connector-allowed bookkeeping file
+  kinds (accounts, contacts, journals, sales/purchase invoices, e-invoices,
+  payments, bank transactions, quotes, orders, recurring invoices, and cost
+  centers; use `prepare_opening_balances` / `post_opening_balances` for
+  opening balances, `prepare_bank_account` / `create_bank_account` for bank
+  accounts, and Tehtu for employees, expense reports, inventory, fixed
+  assets, or tax history). Run `migration_validate` and `migration_plan` before any write,
+  confirm the exact bundle and counts with the user, and call
+  `migration_execute` with `confirmed: true` (always confirmed, never
+  automatic). On step failure, reuse the returned run `id` via
+  `resume_from_run_id` rather than starting a new run. Inspect prior runs and
+  post-run reconciliation checks with `migration_list_runs` and
+  `migration_run_status`. Report a completed migration only when the run
+  finished cleanly and `reconciliation.checks_passed` is true.
 
 ## Unknown write outcome and recovery
 
