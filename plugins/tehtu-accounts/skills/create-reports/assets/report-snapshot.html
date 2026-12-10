@@ -95,6 +95,7 @@
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
       gap: 12px;
+      margin: 0;
       padding: 20px 28px;
       border-bottom: 1px solid var(--border);
       background: #fcfcfd;
@@ -111,6 +112,7 @@
       margin-bottom: 4px;
     }
     .kpi-value {
+      margin: 0;
       font-size: 20px;
       font-weight: 700;
       font-family: var(--mono);
@@ -177,7 +179,7 @@
       border-bottom: 1px solid var(--border);
       text-align: left;
     }
-    th {
+    thead th {
       font-size: 12px;
       font-weight: 600;
       color: var(--muted);
@@ -189,7 +191,7 @@
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
     }
-    tr.total td {
+    tr.total th, tr.total td {
       font-weight: 700;
       background: var(--accent-soft);
       border-top: 2px solid var(--border);
@@ -225,16 +227,18 @@
         <button type="button" onclick="window.print()">Print / Save PDF</button>
       </div>
     </header>
-    <div class="kpis" id="kpis"></div>
-    <div id="notices"></div>
-    <div class="toolbar">
-      <div class="filter-control">
-        <label for="filter" class="search-label">Filter lines</label>
-        <input id="filter" class="search" type="search" placeholder="e.g. 4000 or Sales">
+    <main>
+      <dl class="kpis" id="kpis"></dl>
+      <div id="notices"></div>
+      <div class="toolbar">
+        <div class="filter-control">
+          <label for="filter" class="search-label">Filter lines</label>
+          <input id="filter" class="search" type="search" placeholder="e.g. 4000 or Sales">
+        </div>
+        <div class="meta" id="row-count"></div>
       </div>
-      <div class="meta" id="row-count"></div>
-    </div>
-    <div id="sections"></div>
+      <div id="sections"></div>
+    </main>
     <footer>
       <span id="snapshot-note">Static snapshot generated from Tehtu Accounts data.</span>
       <span id="currency-note"></span>
@@ -312,8 +316,8 @@
       kpisEl.innerHTML = "";
       (REPORT_DATA.kpis || []).forEach(function (item) {
         const card = el("div", "kpi");
-        card.appendChild(el("div", "kpi-label", item.label));
-        card.appendChild(el("div", "kpi-value", item.value));
+        card.appendChild(el("dt", "kpi-label", item.label));
+        card.appendChild(el("dd", "kpi-value", item.value));
         kpisEl.appendChild(card);
       });
       kpisEl.style.display = (REPORT_DATA.kpis || []).length ? "grid" : "none";
@@ -328,16 +332,41 @@
       sectionsEl.innerHTML = "";
       filterableRows.length = 0;
 
-      (REPORT_DATA.sections || []).forEach(function (sec) {
+      function findTotalLabelIdx(cells, numeric) {
+        let lastNonEmpty = -1;
+        let firstNonNum = -1;
+        cells.forEach(function (cell, idx) {
+          if (!numeric.has(idx)) {
+            if (firstNonNum === -1) firstNonNum = idx;
+            if (String(cell === undefined || cell === null ? "" : cell).trim() !== "") {
+              lastNonEmpty = idx;
+            }
+          }
+        });
+        if (lastNonEmpty !== -1) return lastNonEmpty;
+        return firstNonNum !== -1 ? firstNonNum : 0;
+      }
+
+      (REPORT_DATA.sections || []).forEach(function (sec, secIdx) {
         const numeric = new Set(sec.numericColumns || []);
         const sectionNode = el("section");
-        if (sec.title) sectionNode.appendChild(el("h2", "", sec.title));
+        let labelId = "report-title";
+        if (sec.title) {
+          labelId = "section-heading-" + secIdx;
+          const h2 = el("h2", "", sec.title);
+          h2.id = labelId;
+          sectionNode.appendChild(h2);
+        }
+        sectionNode.setAttribute("aria-labelledby", labelId);
 
         const table = el("table");
+        table.setAttribute("aria-labelledby", labelId);
         const thead = el("thead");
         const headRow = el("tr");
         (sec.columns || []).forEach(function (col, idx) {
-          headRow.appendChild(el("th", numeric.has(idx) ? "num" : "", col));
+          const th = el("th", numeric.has(idx) ? "num" : "", col);
+          th.setAttribute("scope", "col");
+          headRow.appendChild(th);
         });
         thead.appendChild(headRow);
         table.appendChild(thead);
@@ -346,9 +375,16 @@
         (sec.rows || []).forEach(function (row) {
           const tr = el("tr", row.isTotal ? "total" : "");
           const cells = row.cells || [];
+          const labelIdx = row.isTotal ? findTotalLabelIdx(cells, numeric) : -1;
           cells.forEach(function (cell, idx) {
             const cls = numeric.has(idx) ? "num" : "";
-            tr.appendChild(el("td", cls, cell));
+            if (row.isTotal && idx === labelIdx) {
+              const th = el("th", cls, cell);
+              th.setAttribute("scope", "row");
+              tr.appendChild(th);
+            } else {
+              tr.appendChild(el("td", cls, cell));
+            }
           });
           tbody.appendChild(tr);
 
