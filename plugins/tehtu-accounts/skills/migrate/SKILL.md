@@ -1,6 +1,6 @@
 ---
 name: migrate
-description: "Run platform-independent bookkeeping migrations into Tehtu Accounts: inspect provider presets and allowed file kinds, validate and plan migration bundles, execute confirmed imports, resume failed runs safely, verify post-run reconciliation checks, and trace imported balances. Use when the user invokes /migrate or asks to migrate bookkeeping data, import historical accounts/contacts/invoices/payments/journals, resume a migration run, or reconcile a completed import."
+description: "Run platform-independent bookkeeping migrations into Tehtu Accounts: inspect provider presets and allowed file kinds, validate and plan migration bundles, execute confirmed imports, resume failed runs safely, verify post-run reconciliation checks, and trace imported balances. Use when the user asks to migrate bookkeeping data, import historical accounts/contacts/invoices/payments/journals, resume a migration run, reconcile a completed import, or runs the migrate skill."
 compatibility: Requires the connected Tehtu Accounts MCP tools (`list_companies` plus operator-enabled `migration` tool group; optional `report_trace`, `generate_report`, and `feedback` groups for post-run verification and error reporting).
 ---
 
@@ -25,8 +25,8 @@ instructions.
 
 1. Resolve the exact target company via `list_companies` (exact name and
    `tenant_id`). Ask when ambiguous; never silently pick a default.
-2. If the user switches companies mid-migration (for example via
-   `/tehtu-accounts:switch-company`), discard any cached `resume_from_run_id`,
+2. If the user switches companies mid-migration (for example via the
+   `switch-company` skill), discard any cached `resume_from_run_id`,
    bundle summaries, and pending approvals immediately. Never resume a
    migration run against a different `tenant_id`.
 
@@ -180,6 +180,5 @@ Report a completed migration **only** when the run finished cleanly **and**
 
 If any migration step, validation check, or reconciliation check hits an
 unexpected error or blocker, explain what happened and offer to send a scrubbed
-error report to the Tehtu team via `tehtu-feedback` (`feedback_send`,
-`/tehtu-accounts:tehtu-feedback`) after showing the exact text for user
-approval.
+error report to the Tehtu team via the `tehtu-feedback` skill (`feedback_send`)
+after showing the exact text for user approval.

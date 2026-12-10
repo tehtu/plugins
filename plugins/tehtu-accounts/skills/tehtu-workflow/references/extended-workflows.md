@@ -157,7 +157,7 @@ sentence).
   `list_expense_reports`/`get_expense_report`. For `create_product` and
   `update_product`, show exact details and follow the active confirmation mode.
 - **Platform-independent migration (`migration`):** delegated to the dedicated
-  `migrate` skill (`/tehtu-accounts:migrate`), which covers `migration_presets`,
+  `migrate` skill, which covers `migration_presets`,
   `migration_validate`, `migration_plan`, always-confirmed `migration_execute`,
   timeout recovery, `resume_from_run_id` and `MIGRATION_STEP_FILE_CHANGED`
   recovery, post-run reconciliation checks, and `report_trace` verification.

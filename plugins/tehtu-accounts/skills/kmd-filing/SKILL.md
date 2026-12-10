@@ -1,6 +1,6 @@
 ---
 name: kmd-filing
-description: Check Estonian VAT return (KMD) readiness, calculated figures, blockers, and filing status through Tehtu Accounts, guide the e-MTA access right grant, hand off app-side approval or XML export, or run the connection-gated 2FA KMD send when enabled. Also handles TSD hand-offs to the Tehtu app. Use when the user invokes /kmd-filing or asks about KMD, VAT return, KMD INF, e-MTA access rights, or TSD filing.
+description: Check Estonian VAT return (KMD) readiness, calculated figures, blockers, and filing status through Tehtu Accounts, guide the e-MTA access right grant, hand off app-side approval or XML export, or run the connection-gated 2FA KMD send when enabled. Also handles TSD hand-offs to the Tehtu app. Use when the user asks about KMD, VAT return, KMD INF, e-MTA access rights, TSD filing, or runs the kmd-filing skill.
 compatibility: Requires the connected Tehtu Accounts MCP tools (`list_companies` and `filing_read` tools; `prepare_vat_return_send` and `send_vat_return` only when the filer enabled `filing_send` for this connection).
 ---
 
@@ -62,13 +62,13 @@ If the user asks to file a KMD:
 
 ## 3. TSD declarations
 
-A TSD is sent only in the Tehtu app. TSD is not available through the Claude
+A TSD is sent only in the Tehtu app. TSD is not available through the MCP
 connector; point the user to **TSD declarations** in Tehtu.
 
 ## 4. Before the first send: e-MTA access right
 
-Before the first send, guide the user through the e-MTA grant as the Claude
-guide does ("Sending from Tehtu and the e-MTA right"):
+Before the first send, guide the user through the e-MTA grant as the Tehtu
+connector guide does ("Sending from Tehtu and the e-MTA right"):
 
 1. A board member, or a person they authorised with the „Juriidilise isiku esindaja pakett“, signs in to e-MTA and chooses the company.
 2. They open **Seaded – Pääsuõigused – Esindajate pääsuõigused** and press **Uus pääsuõigus**.

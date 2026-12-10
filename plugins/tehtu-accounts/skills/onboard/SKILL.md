@@ -1,6 +1,6 @@
 ---
 name: onboard
-description: "Set up a company in Tehtu Accounts: check what is missing in setup, create a company, configure company profile, VAT registration, accounting defaults, ledger and bank accounts, payment accounts, invoice settings and numbering, opening balances, intake email forwarding, and employees, or hand off steps that stay in Tehtu (live bank connection, SMTP password, period lock, member invites). Then suggest one concrete next workflow based on the company's state. Use when the user invokes /onboard or /configure, asks to set up or get started with Tehtu, or wants to check setup readiness."
+description: "Set up a company in Tehtu Accounts: check what is missing in setup, create a company, configure company profile, VAT registration, accounting defaults, ledger and bank accounts, payment accounts, invoice settings and numbering, opening balances, intake email forwarding, and employees, or hand off steps that stay in Tehtu (live bank connection, SMTP password, period lock, member invites). Then suggest one concrete next workflow based on the company's state. Use when the user asks to set up or get started with Tehtu, wants to check setup readiness, or runs the onboard or configure skill."
 compatibility: Requires the connected Tehtu Accounts MCP tools (`list_companies`, `get_setup_status`, `get_company_settings`, `get_setup_link`, plus operator-enabled setup groups when writing).
 ---
 
@@ -137,7 +137,7 @@ Skip steps the company does not need:
    `find_forwarding_confirmation` is listed (`intake_verify`), use it **only
    for a forwarding address the user themselves added** to the company's Active
    purchase address (or the `route_id` the user gives), and disclose that the
-   confirmation code passes through the Claude provider. When `found` is true,
+   confirmation code passes through the user's connected AI assistant provider. When `found` is true,
    give the user the code and the time it was received to type into Gmail
    themselves and never repeat the code elsewhere; when `found` is false, relay
    the message (no confirmation in the last 7 days; add the forwarding address
@@ -201,9 +201,13 @@ duplicates (`ACCOUNT_CODE_EXISTS`, `BANK_ACCOUNT_EXISTS`). After an uncertain
 When setup is complete or the user finishes their setup task, summarize what was
 updated and suggest **one** relevant next step based on the company's current
 state:
-- migrating historical bookkeeping data from another system -> `/tehtu-accounts:migrate`;
-- unmatched bank rows or connected bank accounts -> `/tehtu-accounts:bank-matching`;
-- ready to review financial health or balances -> `/tehtu-accounts:create-reports`;
-- VAT-registered company near month-end -> `/tehtu-accounts:kmd-filing`;
+- migrating historical bookkeeping data from another system -> migrate historical
+  bookkeeping data with the `migrate` skill;
+- unmatched bank rows or connected bank accounts -> review and match bank
+  transactions with the `bank-matching` skill;
+- ready to review financial health or balances -> generate financial reports
+  with the `create-reports` skill;
+- VAT-registered company near month-end -> check VAT return readiness with the
+  `kmd-filing` skill;
 - ready to issue a quote or draft invoice -> draft an invoice or offer with
   `tehtu-workflow`.
