@@ -122,6 +122,19 @@
       flex-wrap: wrap;
       align-items: center;
     }
+    .filter-control {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      max-width: 100%;
+    }
+    .search-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      white-space: nowrap;
+    }
     .search {
       width: 260px;
       max-width: 100%;
@@ -199,7 +212,10 @@
     <div class="kpis" id="kpis"></div>
     <div id="notices"></div>
     <div class="toolbar">
-      <input id="filter" class="search" type="search" placeholder="Filter account or line..." aria-label="Filter report lines">
+      <div class="filter-control">
+        <label for="filter" class="search-label">Filter lines</label>
+        <input id="filter" class="search" type="search" placeholder="e.g. 4000 or Sales">
+      </div>
       <div class="meta" id="row-count"></div>
     </div>
     <div id="sections"></div>
