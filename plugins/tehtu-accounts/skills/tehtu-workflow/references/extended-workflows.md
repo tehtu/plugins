@@ -156,13 +156,70 @@ sentence).
   `list_fixed_assets`/`get_fixed_asset`/`list_depreciation_receipts`,
   `list_expense_reports`/`get_expense_report`. For `create_product` and
   `update_product`, show exact details and follow the active confirmation mode.
-- **Platform-independent migration (`migration`):** delegated to the dedicated
-  `migrate` skill (`/tehtu-accounts:migrate`), which covers multi-provider
-  presets (`generic`, `merit`, `smartaccounts`, `directo`), `migration_presets`,
-  `migration_validate`, `migration_plan`, always-confirmed `migration_execute`,
-  timeout recovery, `resume_from_run_id` and `MIGRATION_STEP_FILE_CHANGED`
-  recovery, post-run reconciliation checks, `report_trace` verification, and
-  unified CLI directory sync.
+- **Platform-independent migration (`migration`):** call `migration_presets` to
+  inspect supported provider presets (`generic`, `merit`, `smartaccounts`,
+  `directo`) and all 19 connector-allowed non-PII bookkeeping file kinds
+  (accounts, contacts, journals, sales/purchase invoices, e-invoices,
+  payments, bank transactions, quotes, orders, recurring invoices, cost
+  centers, `products`, `product_categories`, `warehouses`, `stock_adjustments`,
+  `fixed_assets`, `expenses`, and `kmd_history`; use
+  `prepare_opening_balances` / `post_opening_balances` for `opening_balances`,
+  `prepare_bank_account` / `create_bank_account` for `bank_accounts`, and
+  Tehtu web `/migration` or the API for excluded payroll/employee PII datasets:
+  `employees`, `payroll_history`, `leave_balances`, and `tsd_history`).
+  For mixed sales and purchase e-invoice XML bundles, pass
+  `e_invoice_contact_mode: "both"` (alongside `"customer"` and `"supplier"`)
+  across `migration_validate`, `migration_plan`, and `migration_execute`.
+  Run `migration_validate` and `migration_plan` before any write
+  (both are read-only and write nothing), confirm the exact bundle and counts with the user,
+  and call `migration_execute` with `confirmed: true` (always confirmed, never
+  automatic). For payroll PII datasets or manual web review, hand off to
+  `/migration` via `get_setup_link` with `step: "migration"` and an optional
+  provider preset (`generic`, `merit`, `smartaccounts`, or `directo`; legacy
+  `step: "smartaccounts_migration"` remains a backward-compatible alias).
+  For local export directories from any supported provider, users can run the
+  unified CLI command
+  `tehtu migration sync --provider <smartaccounts|merit|directo|generic>`
+  (detects, normalizes, validates, plans, and saves a dry run before explicit
+  `--confirm` execution, with `resume_from_run_id` recovery and post-run
+  reconciliation; `tehtu migration smartaccounts-sync` remains a deprecated
+  alias delegating to `--provider smartaccounts`). Historical `invoices` import subledger records only (no GL journal entries);
+  `vat_treatment` distinguishes only `STANDARD` and `REVERSE_CHARGE`, so importing zero-tax or
+  SmartAccounts `VABA` lines with `vat_rate=0` preserves the zero VAT amount and totals but does
+  not preserve a separate exempt vs zero-rated KMD classification (flag zero-tax source codes for
+  separate review on VAT-registered companies).
+  For `payments`: rows with `journal_reference` (or `reference` without `settlement_account_code`)
+  link atomically to the existing posted journal on `payment_date` and **never create a duplicate
+  journal entry** (pass `post_journal_entries: true` when importing `journal_entries` in the same
+  bundle so those journals are posted before the payment step runs); rows with
+  `settlement_account_code` and no `journal_reference` create and post a new balanced payment
+  journal (base currency only); unjournaled payment rows are refused. Including `invoice_number`
+  (or `invoice_id`) and `allocation_amount` (defaults to `amount`) on payment rows records the
+  allocation and updates each invoice's `amount_paid` and `status` (`PAID`/`PARTIALLY_PAID`) so
+  paid invoices do not stay open (and historical `PAID` invoices with pre-populated `amount_paid`
+  link cleanly without double-counting). In the web app, historical payment import lives on
+  `/migration` (not `/payments`), and legacy `/migration/service` links redirect there. Validation
+  and planning check schemas and step order without writing; journal lookup and settlement checks
+  run per payment row during `migration_execute`, skipping unmatched rows rather than duplicating
+  journals, so do not ask the user for a separate test company just to verify that
+  `journal_reference` does not duplicate journal entries.
+  After importing an external chart of accounts (for example SmartAccounts `10311` receivables
+  and `21311` payables), remind the user to update default AR/AP control accounts under
+  **Settings -> Accounting** (`/settings/accounting`) so future invoices post to the imported
+  control accounts instead of default `1200`/`2100`; post-run reconciliation checks strictly
+  against the configured AR/AP accounts, so if `10311`/`21311` were not mapped beforehand, verify
+  their balances directly in the date-filtered trial balance. When reconciling SmartAccounts cutoff
+  reports, compare at the exact cutover date (excluding future-dated invoices) and sum per-customer
+  subtotals in `nouded` CSV exports (which omit a grand-total row).
+  On step failure, reuse the returned run `id` via
+  `resume_from_run_id` rather than starting a new run. Inspect prior runs and
+  post-run reconciliation checks with `migration_list_runs` and
+  `migration_run_status`. Report a completed migration only when the run
+  finished cleanly and `reconciliation.checks_passed` is true. If any
+  migration step, validation check, or reconciliation check hits an unexpected
+  error or blocker, explain what happened and offer to send a scrubbed error
+  report to the Tehtu team via `tehtu-feedback` (`feedback_send`,
+  `/tehtu-accounts:tehtu-feedback`) after showing the exact text for approval.
 - **Error and connector feedback (`feedback`):** whenever any Tehtu tool call
   returns an unexpected error, wrong result, or missing capability, offer to
   report it via `tehtu-feedback` (`feedback_send` on

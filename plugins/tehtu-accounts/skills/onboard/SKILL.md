@@ -201,7 +201,6 @@ duplicates (`ACCOUNT_CODE_EXISTS`, `BANK_ACCOUNT_EXISTS`). After an uncertain
 When setup is complete or the user finishes their setup task, summarize what was
 updated and suggest **one** relevant next step based on the company's current
 state:
-- migrating historical bookkeeping data from another system -> `/tehtu-accounts:migrate`;
 - unmatched bank rows or connected bank accounts -> `/tehtu-accounts:bank-matching`;
 - ready to review financial health or balances -> `/tehtu-accounts:create-reports`;
 - VAT-registered company near month-end -> `/tehtu-accounts:kmd-filing`;

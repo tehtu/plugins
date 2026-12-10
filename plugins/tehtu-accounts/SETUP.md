@@ -93,6 +93,24 @@ change confirmation frequency (`always`, `external_only`, or `never`), toggle
 email sending, or revoke access at any time in Tehtu under
 **Settings → Account security → Connected apps**.
 
+### Headless or SSH environments
+
+If you work over SSH, inside a container, or on a machine without a local
+browser callback, use Tehtu's browser-approved device-code sign-in at
+`https://tehtu.app/connect/device`:
+
+```sh
+# Obtain an MCP OAuth token using the public tehtu-device client
+tehtu auth device --mcp
+
+# Or mint and save a scoped company API key for the Tehtu CLI
+tehtu auth device
+```
+
+Both flows work with Google SSO, passkeys, email codes, and password + 2FA; see
+[Headless and terminal device sign-in](https://docs.tehtu.com/CLAUDE_GUIDE#headless-and-terminal-device-sign-in)
+and the [CLI install guide](https://docs.tehtu.com/CLI_INSTALL).
+
 ## Available commands and skills
 
 After installing and starting a **new** conversation, invoke skills explicitly
@@ -108,7 +126,6 @@ or `$tehtu-accounts:switch-company`):
 | `create-reports` | `/tehtu-accounts:create-reports` | `$tehtu-accounts:create-reports` | Financial statements, account balances, overdue receivables, live and snapshot HTML report Artifacts, provenance tracing (`report_trace`), and optional scheduled updates |
 | `bank-matching` | `/tehtu-accounts:bank-matching` | `$tehtu-accounts:bank-matching` | Review bank transactions, match bank rows to payments or journal lines, record payments from EUR bank rows, and inspect reconciliations |
 | `kmd-filing` | `/tehtu-accounts:kmd-filing` | `$tehtu-accounts:kmd-filing` | Estonian VAT return (KMD) readiness, preview, status, e-MTA grant guide, conditional 2FA send, and TSD hand-off |
-| `migrate` | `/tehtu-accounts:migrate` | `$tehtu-accounts:migrate` | Platform-independent bookkeeping migration: presets, read-only validation/planning, always-confirmed execution, resume recovery, post-run reconciliation, and `report_trace` checks |
 | `tehtu-workflow` | `/tehtu-accounts:tehtu-workflow` | `$tehtu-accounts:tehtu-workflow` | Core bookkeeping workflow for invoices, offers, email sending, contacts, completed payments, expense drafts, credit notes, recurring templates, document review, purchase orders, and uncertain-write recovery |
 | `tehtu-invoice-vat-mismatch` | `/tehtu-accounts:tehtu-invoice-vat-mismatch` | `$tehtu-accounts:tehtu-invoice-vat-mismatch` | Supplier invoice VAT rounding differences (up to 0.50 EUR) with rounding row and disclosure |
 | `tehtu-feedback` | `/tehtu-accounts:tehtu-feedback` | `$tehtu-accounts:tehtu-feedback` | Submit PII-scrubbed, user-approved connector feedback (`feedback_send`) to the Tehtu product team |
