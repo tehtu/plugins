@@ -1,7 +1,7 @@
 {
   "name": "tehtu-accounts",
-  "version": "0.5.0",
-  "description": "Estonian bookkeeping in Tehtu Accounts: company setup, live and snapshot financial reports, draft invoices, offers, bank matching, expenses, KMD VAT return checks, and connector feedback.",
+  "version": "0.5.4",
+  "description": "Estonian bookkeeping in Tehtu Accounts: company setup, bookkeeping migration, live and snapshot financial reports, draft invoices, offers, bank matching, expenses, KMD VAT return checks, and connector feedback.",
   "author": {
     "name": "OÜ HMB tech",
     "url": "https://tehtu.com"
@@ -20,14 +20,15 @@
     "kmd",
     "reports",
     "balance sheet",
-    "cash flow"
+    "cash flow",
+    "migration"
   ],
   "skills": "./skills/",
   "mcpServers": "./.mcp.json",
   "interface": {
     "displayName": "Tehtu Accounts",
     "shortDescription": "Estonian bookkeeping in Tehtu Accounts",
-    "longDescription": "Estonian bookkeeping in Tehtu Accounts (tehtu.app): company setup, VAT onboarding, trial balance, balance sheet, income statement, cash flow, report provenance tracing, draft invoices and offers, bank transaction matching, expense drafts, KMD VAT return review, and user-approved connector feedback.",
+    "longDescription": "Estonian bookkeeping in Tehtu Accounts (tehtu.app): company setup, VAT onboarding, bookkeeping migration, trial balance, balance sheet, income statement, cash flow, report provenance tracing, draft invoices and offers, bank transaction matching, expense drafts, KMD VAT return review, and user-approved connector feedback.",
     "developerName": "OÜ HMB tech",
     "category": "Finance",
     "capabilities": [
@@ -42,7 +43,8 @@
     "defaultPrompt": [
       "Show the overdue invoices and top unpaid customers for my company in Tehtu",
       "Prepare a trial balance and income statement for last month in Tehtu",
-      "Help me finish setting up my Estonian company in Tehtu Accounts"
+      "Help me finish setting up my Estonian company in Tehtu Accounts",
+      "Validate and plan a bookkeeping migration into my Tehtu Accounts company"
     ],
     "composerIcon": "./assets/icon.png",
     "logo": "./assets/icon.png",

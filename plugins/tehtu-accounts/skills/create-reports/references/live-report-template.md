@@ -1,3 +1,13 @@
+# Live report Artifact HTML template
+
+Use the complete self-contained HTML document below when building a live Claude
+Artifact for Tehtu Accounts. Replace only the JSON inside
+`<script id="live-report-config" type="application/json">` following
+`references/live-artifact.md` (never embed rows, totals, balances, or a
+prepopulated company name), using script-safe JSON escapes (`<` as `\u003c`,
+`>` as `\u003e`, `&` as `\u0026`, U+2028 as `\u2028`, and U+2029 as `\u2029`).
+
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -9,6 +19,9 @@
       --bg: #f8f9fb;
       --surface: #ffffff;
       --border: #e2e8f0;
+      --control-border: #64748b;
+      --control-border-hover: #475569;
+      --focus-ring: #0f766e;
       --text: #0f172a;
       --muted: #475569;
       --accent: #0f766e;
@@ -70,9 +83,15 @@
       font-weight: 600;
       cursor: pointer;
     }
-    button.secondary { border-color: var(--border); color: var(--text); font-weight: 500; }
+    button.secondary { border-color: var(--control-border); color: var(--text); font-weight: 500; }
     button:disabled { opacity: 0.5; cursor: default; }
     button:hover:not(:disabled) { background: var(--accent-soft); }
+    button.secondary:hover:not(:disabled) { background: var(--bg); border-color: var(--control-border-hover); }
+    button:focus-visible,
+    .search:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
     .state {
       margin: 16px 28px;
       padding: 14px 16px;
@@ -97,15 +116,62 @@
       background: #fcfcfd;
     }
     .kpi-label { font-size: 12px; color: var(--muted); }
-    .kpi-value { font-size: 18px; font-weight: 700; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+    .kpi-value { margin: 0; font-size: 18px; font-weight: 700; font-family: var(--mono); font-variant-numeric: tabular-nums; }
     section.report-block { padding: 18px 28px 22px; border-bottom: 1px solid var(--border); }
     h2 { font-size: 16px; margin: 0 0 4px; }
     h3 { font-size: 13px; color: var(--muted); margin: 14px 0 6px; text-transform: uppercase; letter-spacing: 0.03em; }
     table { width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 12px; }
+    .table-scroll-wrap { position: relative; margin-bottom: 12px; }
+    .table-scroll-wrap.is-scrollable {
+      border: 1px solid rgba(15, 118, 110, 0.22);
+      border-radius: 8px;
+    }
+    .table-scroll-wrap::before,
+    .table-scroll-wrap::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 28px;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.15s ease;
+      z-index: 1;
+    }
+    .table-scroll-wrap::before {
+      left: 0;
+      border-radius: 7px 0 0 7px;
+      background: linear-gradient(to right, var(--surface) 0%, rgba(255, 255, 255, 0.78) 55%, rgba(255, 255, 255, 0) 100%);
+    }
+    .table-scroll-wrap::after {
+      right: 0;
+      border-radius: 0 7px 7px 0;
+      background: linear-gradient(to left, var(--surface) 0%, rgba(255, 255, 255, 0.78) 55%, rgba(255, 255, 255, 0) 100%);
+    }
+    .table-scroll-wrap.can-scroll-left::before { opacity: 1; }
+    .table-scroll-wrap.can-scroll-right::after { opacity: 1; }
+    .table-scroll {
+      overflow-x: auto;
+      max-width: 100%;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: thin;
+      scrollbar-color: #cbd5e1 #f1f5f9;
+    }
+    .table-scroll-wrap.is-scrollable .table-scroll { border-radius: 7px; }
+    .table-scroll::-webkit-scrollbar { height: 6px; }
+    .table-scroll::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 9999px; }
+    .table-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    .table-scroll::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    .table-scroll:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+      border-radius: 8px;
+    }
+    .table-scroll table { margin-bottom: 0; }
     th, td { padding: 7px 10px; border-bottom: 1px solid var(--border); text-align: left; }
-    th { font-size: 12px; font-weight: 600; color: var(--muted); background: var(--bg); }
+    thead th { font-size: 12px; font-weight: 600; color: var(--muted); background: var(--bg); }
     th.num, td.num { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
-    tr.total td { font-weight: 700; background: var(--accent-soft); border-top: 2px solid var(--border); }
+    tr.total th, tr.total td { font-weight: 700; background: var(--accent-soft); border-top: 2px solid var(--border); }
     footer {
       padding: 14px 28px;
       font-size: 12px;
@@ -115,16 +181,41 @@
       flex-wrap: wrap;
       gap: 8px;
     }
+    @media (max-width: 600px) {
+      body { padding: 8px; }
+      header { padding: 18px 14px 16px; }
+      .state { margin: 12px 14px; }
+      section.report-block { padding: 16px 14px 18px; }
+      footer { padding: 12px 14px; }
+    }
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
     @media print {
       body { background: #fff; padding: 0; }
       .shell { border: none; box-shadow: none; }
+      .table-scroll { overflow: visible; }
+      .table-scroll-wrap { border: none; }
+      .table-scroll-wrap::before,
+      .table-scroll-wrap::after { display: none; }
       .actions { display: none; }
     }
   </style>
 </head>
 <body>
-  <div class="shell" id="app" aria-live="polite">
-    <div class="state">Loading live Tehtu Accounts report...</div>
+  <div id="live-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+  <div class="shell" id="app">
+    <main>
+      <div class="state">Loading live Tehtu Accounts report...</div>
+    </main>
   </div>
 
   <!--
@@ -174,53 +265,88 @@
         return node;
       }
 
-      function stateBox(kind, title, message, code) {
+      function stateBox(kind, title, message, code, opts) {
         const box = el("div", "state" + (kind ? " " + kind : ""));
+        const role = opts && Object.prototype.hasOwnProperty.call(opts, "role")
+          ? opts.role
+          : (kind === "error" ? "alert" : (kind === "warn" ? "note" : null));
+        if (role) box.setAttribute("role", role);
         box.appendChild(el("strong", "", title));
         if (message) box.appendChild(el("div", "", message));
         if (code) box.appendChild(el("div", "state-code", "Code: " + code));
         return box;
       }
 
+      function announceStatus(message) {
+        document.getElementById("live-status").textContent = message;
+      }
+
+      function renderFatal(title, message, code) {
+        const main = el("main");
+        main.appendChild(stateBox("error", title, message, code));
+        replaceContent(document.getElementById("app"), main);
+      }
+
       // Parse JSON while preserving exact decimal digits of numeric values as strings
       // so large ledger amounts (e.g. 100000000000000000.01) never lose precision.
       function parseExactJson(text) {
         let out = "";
+        let last = 0;
         let i = 0;
         const n = text.length;
         while (i < n) {
-          const ch = text[i];
-          if (ch === '"') {
+          const code = text.charCodeAt(i);
+          if (code === 34) { // '"'
             let j = i + 1;
             while (j < n) {
-              if (text[j] === "\\") { j += 2; continue; }
-              if (text[j] === '"') { j += 1; break; }
+              const c = text.charCodeAt(j);
+              if (c === 92) { j += 2; continue; } // '\\'
+              if (c === 34) { j += 1; break; } // '"'
               j += 1;
             }
-            out += text.slice(i, j);
             i = j;
             continue;
           }
-          if (ch === "-" || (ch >= "0" && ch <= "9")) {
+          if (code === 45 || (code >= 48 && code <= 57)) { // '-' or '0'..'9'
             let j = i;
-            if (text[j] === "-") j += 1;
-            while (j < n && text[j] >= "0" && text[j] <= "9") j += 1;
-            if (j < n && text[j] === ".") {
+            if (code === 45) j += 1;
+            while (j < n) {
+              const c = text.charCodeAt(j);
+              if (c < 48 || c > 57) break;
               j += 1;
-              while (j < n && text[j] >= "0" && text[j] <= "9") j += 1;
             }
-            if (j < n && (text[j] === "e" || text[j] === "E")) {
+            if (j < n && text.charCodeAt(j) === 46) { // '.'
               j += 1;
-              if (j < n && (text[j] === "+" || text[j] === "-")) j += 1;
-              while (j < n && text[j] >= "0" && text[j] <= "9") j += 1;
+              while (j < n) {
+                const c = text.charCodeAt(j);
+                if (c < 48 || c > 57) break;
+                j += 1;
+              }
             }
-            out += '"' + text.slice(i, j) + '"';
+            if (j < n) {
+              const e = text.charCodeAt(j);
+              if (e === 101 || e === 69) { // 'e' or 'E'
+                j += 1;
+                if (j < n) {
+                  const sign = text.charCodeAt(j);
+                  if (sign === 43 || sign === 45) j += 1; // '+' or '-'
+                }
+                while (j < n) {
+                  const c = text.charCodeAt(j);
+                  if (c < 48 || c > 57) break;
+                  j += 1;
+                }
+              }
+            }
+            out += text.slice(last, i) + '"' + text.slice(i, j) + '"';
+            last = j;
             i = j;
             continue;
           }
-          out += ch;
           i += 1;
         }
+        if (last === 0) return JSON.parse(text);
+        out += text.slice(last);
         return JSON.parse(out);
       }
 
@@ -304,30 +430,105 @@
         }
       }
 
-      function buildTable(columns, numericIdx, rows) {
+      const scrollCleanups = new WeakMap();
+      function attachScrollCue(wrap, scroll) {
+        const update = () => {
+          const maxScroll = scroll.scrollWidth - scroll.clientWidth;
+          const isScrollable = maxScroll > 1;
+          wrap.classList.toggle("is-scrollable", isScrollable);
+          wrap.classList.toggle("can-scroll-left", isScrollable && scroll.scrollLeft > 1);
+          wrap.classList.toggle("can-scroll-right", isScrollable && scroll.scrollLeft < maxScroll - 1);
+        };
+        scroll.addEventListener("scroll", update, { passive: true });
+        let ro = null;
+        if (typeof ResizeObserver === "function") {
+          ro = new ResizeObserver(update);
+          ro.observe(scroll);
+          if (scroll.firstElementChild) ro.observe(scroll.firstElementChild);
+        } else {
+          window.addEventListener("resize", update, { passive: true });
+        }
+        const frame = requestAnimationFrame(update);
+        scrollCleanups.set(scroll, () => {
+          if (ro) ro.disconnect();
+          else window.removeEventListener("resize", update);
+          scroll.removeEventListener("scroll", update);
+          cancelAnimationFrame(frame);
+        });
+      }
+
+      function replaceContent(target, ...nodes) {
+        target.querySelectorAll(".table-scroll").forEach((scroll) => {
+          const cleanup = scrollCleanups.get(scroll);
+          if (cleanup) cleanup();
+          scrollCleanups.delete(scroll);
+        });
+        target.replaceChildren(...nodes);
+      }
+
+      function findTotalLabelIdx(cells, numeric) {
+        let lastNonEmpty = -1;
+        let firstNonNum = -1;
+        cells.forEach((cell, idx) => {
+          if (!numeric.has(idx)) {
+            if (firstNonNum === -1) firstNonNum = idx;
+            if (String(cell === undefined || cell === null ? "" : cell).trim() !== "") {
+              lastNonEmpty = idx;
+            }
+          }
+        });
+        if (lastNonEmpty !== -1) return lastNonEmpty;
+        return firstNonNum !== -1 ? firstNonNum : 0;
+      }
+
+      function buildTable(columns, numericIdx, rows, labelledBy) {
         const numeric = new Set(numericIdx);
         const table = el("table");
+        if (labelledBy) table.setAttribute("aria-labelledby", labelledBy);
         const thead = el("thead");
         const hr = el("tr");
-        columns.forEach((c, i) => hr.appendChild(el("th", numeric.has(i) ? "num" : "", c)));
+        columns.forEach((c, i) => {
+          const th = el("th", numeric.has(i) ? "num" : "", c);
+          th.setAttribute("scope", "col");
+          hr.appendChild(th);
+        });
         thead.appendChild(hr);
         table.appendChild(thead);
         const tbody = el("tbody");
         rows.forEach((row) => {
           const tr = el("tr", row.isTotal ? "total" : "");
-          row.cells.forEach((cell, i) => tr.appendChild(el("td", numeric.has(i) ? "num" : "", cell)));
+          const labelIdx = row.isTotal ? findTotalLabelIdx(row.cells, numeric) : -1;
+          row.cells.forEach((cell, i) => {
+            const cls = numeric.has(i) ? "num" : "";
+            if (row.isTotal && i === labelIdx) {
+              const th = el("th", cls, cell);
+              th.setAttribute("scope", "row");
+              tr.appendChild(th);
+            } else {
+              tr.appendChild(el("td", cls, cell));
+            }
+          });
           tbody.appendChild(tr);
         });
         table.appendChild(tbody);
-        return table;
+        const scrollWrap = el("div", "table-scroll-wrap");
+        const scroll = el("div", "table-scroll");
+        scroll.setAttribute("role", "region");
+        scroll.setAttribute("tabindex", "0");
+        if (labelledBy) scroll.setAttribute("aria-labelledby", labelledBy);
+        else scroll.setAttribute("aria-label", "Report table");
+        scroll.appendChild(table);
+        scrollWrap.appendChild(scroll);
+        attachScrollCue(scrollWrap, scroll);
+        return scrollWrap;
       }
 
       function renderKpis(items) {
-        const grid = el("div", "kpis");
+        const grid = el("dl", "kpis");
         items.forEach((item) => {
           const card = el("div", "kpi");
-          card.appendChild(el("div", "kpi-label", item.label));
-          card.appendChild(el("div", "kpi-value", item.value));
+          card.appendChild(el("dt", "kpi-label", item.label));
+          card.appendChild(el("dd", "kpi-value", item.value));
           grid.appendChild(card);
         });
         return grid;
@@ -337,7 +538,7 @@
         return String(v === undefined || v === null ? "0.00" : v) + " " + currency;
       }
 
-      function renderReportPayload(section, data, currency, resolved) {
+      function renderReportPayload(section, data, currency, resolved, sectionIdx, headingId) {
         const wrap = el("div");
         const basis = resolved.as_of_date ? ("As of " + resolved.as_of_date) : (resolved.start_date + " to " + resolved.end_date);
         wrap.appendChild(el("div", "meta", (section.period_label ? section.period_label + " (" + basis + ")" : basis)));
@@ -350,12 +551,16 @@
           ]));
           const rev = (data.revenue || []).map((a) => ({ cells: [a.account_code, a.account_name, a.net_balance], isTotal: false }));
           rev.push({ cells: ["", "Total Revenue", data.total_revenue], isTotal: true });
-          wrap.appendChild(el("h3", "", "Revenue"));
-          wrap.appendChild(buildTable(["Code", "Account", "Amount (" + currency + ")"], [2], rev));
+          const revHeading = el("h3", "", "Revenue");
+          revHeading.id = "section-" + sectionIdx + "-heading-0";
+          wrap.appendChild(revHeading);
+          wrap.appendChild(buildTable(["Code", "Account", "Amount (" + currency + ")"], [2], rev, revHeading.id));
           const exp = (data.expenses || []).map((a) => ({ cells: [a.account_code, a.account_name, a.net_balance], isTotal: false }));
           exp.push({ cells: ["", "Total Expenses", data.total_expenses], isTotal: true });
-          wrap.appendChild(el("h3", "", "Expenses"));
-          wrap.appendChild(buildTable(["Code", "Account", "Amount (" + currency + ")"], [2], exp));
+          const expHeading = el("h3", "", "Expenses");
+          expHeading.id = "section-" + sectionIdx + "-heading-1";
+          wrap.appendChild(expHeading);
+          wrap.appendChild(buildTable(["Code", "Account", "Amount (" + currency + ")"], [2], exp, expHeading.id));
           return wrap;
         }
 
@@ -366,11 +571,13 @@
             { label: "Total Equity", value: fmtAmt(data.total_equity, currency) },
             { label: "Retained Earnings", value: fmtAmt(data.retained_earnings, currency) }
           ]));
-          [["Assets", data.assets, data.total_assets], ["Liabilities", data.liabilities, data.total_liabilities], ["Equity", data.equity, data.total_equity]].forEach(([label, list, total]) => {
+          [["Assets", data.assets, data.total_assets], ["Liabilities", data.liabilities, data.total_liabilities], ["Equity", data.equity, data.total_equity]].forEach(([label, list, total], subIdx) => {
             const rows = (list || []).map((a) => ({ cells: [a.account_code, a.account_name, a.net_balance], isTotal: false }));
             rows.push({ cells: ["", "Total " + label, total], isTotal: true });
-            wrap.appendChild(el("h3", "", label));
-            wrap.appendChild(buildTable(["Code", "Account", "Balance (" + currency + ")"], [2], rows));
+            const subHeading = el("h3", "", label);
+            subHeading.id = "section-" + sectionIdx + "-heading-" + subIdx;
+            wrap.appendChild(subHeading);
+            wrap.appendChild(buildTable(["Code", "Account", "Balance (" + currency + ")"], [2], rows, subHeading.id));
           });
           return wrap;
         }
@@ -383,7 +590,7 @@
           ]));
           const rows = (data.accounts || []).map((a) => ({ cells: [a.account_code, a.account_name, a.debit_balance, a.credit_balance, a.net_balance], isTotal: false }));
           rows.push({ cells: ["", "Totals", data.total_debits, data.total_credits, ""], isTotal: true });
-          wrap.appendChild(buildTable(["Code", "Account", "Debit", "Credit", "Net"], [2, 3, 4], rows));
+          wrap.appendChild(buildTable(["Code", "Account", "Debit", "Credit", "Net"], [2, 3, 4], rows, headingId));
           return wrap;
         }
 
@@ -394,11 +601,13 @@
             { label: "Financing", value: fmtAmt(data.total_financing, currency) },
             { label: "Closing Cash", value: fmtAmt(data.closing_cash, currency) }
           ]));
-          [["Operating Activities", data.operating_activities, data.total_operating], ["Investing Activities", data.investing_activities, data.total_investing], ["Financing Activities", data.financing_activities, data.total_financing]].forEach(([label, list, total]) => {
+          [["Operating Activities", data.operating_activities, data.total_operating], ["Investing Activities", data.investing_activities, data.total_investing], ["Financing Activities", data.financing_activities, data.total_financing]].forEach(([label, list, total], subIdx) => {
             const rows = (list || []).map((item) => ({ cells: [item.code, item.description, item.amount], isTotal: !!item.is_subtotal }));
             rows.push({ cells: ["", "Total " + label, total], isTotal: true });
-            wrap.appendChild(el("h3", "", label));
-            wrap.appendChild(buildTable(["Code", "Line", "Amount (" + currency + ")"], [2], rows));
+            const subHeading = el("h3", "", label);
+            subHeading.id = "section-" + sectionIdx + "-heading-" + subIdx;
+            wrap.appendChild(subHeading);
+            wrap.appendChild(buildTable(["Code", "Line", "Amount (" + currency + ")"], [2], rows, subHeading.id));
           });
           return wrap;
         }
@@ -413,12 +622,12 @@
         try {
           cfg = JSON.parse(document.getElementById("live-report-config").textContent || "");
         } catch (err) {
-          app.replaceChildren(stateBox("error", "Invalid live report configuration", String(err.message || err), "config_unreadable"));
+          renderFatal("Invalid live report configuration", String(err.message || err), "config_unreadable");
           return;
         }
         const cfgErr = validateConfig(cfg);
         if (cfgErr) {
-          app.replaceChildren(stateBox("error", "Invalid live report configuration", cfgErr, "config_invalid"));
+          renderFatal("Invalid live report configuration", cfgErr, "config_invalid");
           return;
         }
 
@@ -444,33 +653,67 @@
         header.appendChild(left);
         header.appendChild(actions);
 
-        const sectionNodes = cfg.sections.map((sc) => {
+        const sectionNodes = cfg.sections.map((sc, idx) => {
           const block = el("section", "report-block");
-          block.appendChild(el("h2", "", sc.heading || sc.report_type));
+          block.setAttribute("aria-busy", "true");
+          const headingId = "section-heading-" + idx;
+          const h2 = el("h2", "", sc.heading || sc.report_type);
+          h2.id = headingId;
+          block.appendChild(h2);
+          block.setAttribute("aria-labelledby", headingId);
           const body = el("div");
           body.appendChild(stateBox("", "Loading from Tehtu Accounts...", sc.period_label || ""));
           block.appendChild(body);
-          return { sc, block, body, key: null, unsub: null, gen: 0 };
+          return { sc, idx, headingId, block, body, key: null, unsub: null, gen: 0, loading: true, failed: false };
         });
+
+        const announceCompletion = () => {
+          if (sectionNodes.some((s) => s.loading)) return;
+          const failures = sectionNodes.filter((s) => s.failed).length;
+          announceStatus(failures === sectionNodes.length ? "Report update failed."
+            : (failures ? "Report partially updated." : "Report updated."));
+        };
+
+        const replaceSection = (s, content, failed = true) => {
+          replaceContent(s.body, content);
+          s.loading = false;
+          s.failed = failed;
+          s.block.setAttribute("aria-busy", "false");
+          announceCompletion();
+        };
+
+        const renderSectionError = (title, message, code) => {
+          sectionNodes.forEach((s, idx) => {
+            replaceContent(s.body, stateBox("error", title, message, code, idx === 0 ? undefined : { role: null }));
+            s.loading = false;
+            s.failed = true;
+            s.block.setAttribute("aria-busy", "false");
+          });
+          announceCompletion();
+        };
+
+        const main = el("main");
+        sectionNodes.forEach((s) => main.appendChild(s.block));
+        (cfg.notes || []).forEach((n) => main.appendChild(stateBox("warn", "Note", n)));
 
         const footer = el("footer");
         footer.appendChild(el("span", "", "Live report fetched via the configured Tehtu Accounts connector."));
         footer.appendChild(el("span", "", "Currency: " + currency));
 
-        app.replaceChildren(header, ...sectionNodes.map((s) => s.block), footer);
-        (cfg.notes || []).forEach((n) => app.insertBefore(stateBox("warn", "Note", n), footer));
+        app.replaceChildren(header, main, footer);
+        announceStatus("Loading report from Tehtu Accounts...");
 
         let mcp = null;
         try {
           mcp = window.claude && typeof window.claude.use === "function" ? await window.claude.use("mcp") : null;
         } catch (err) {
           const d = describeError(err);
-          sectionNodes.forEach((s) => s.body.replaceChildren(stateBox("error", d.title, d.msg, d.code)));
+          renderSectionError(d.title, d.msg, d.code);
           return;
         }
         if (!mcp) {
           const d = describeError({ code: "mcp_unavailable" });
-          sectionNodes.forEach((s) => s.body.replaceChildren(stateBox("error", d.title, d.msg, d.code)));
+          renderSectionError(d.title, d.msg, d.code);
           return;
         }
 
@@ -480,6 +723,30 @@
             return mcp.watchTool(cfg.server, tool, input, handler);
           });
         let accessConfirmed = false;
+        let refreshing = false;
+        let invalidating = false;
+        const LIST_COMPANIES_TOKEN = "list_companies";
+        const pendingRefresh = new Set();
+
+        const finishRefresh = () => {
+          pendingRefresh.clear();
+          // Watch callbacks can settle before invalidate's promise does.
+          if (invalidating) return;
+          refreshing = false;
+          refreshBtn.disabled = false;
+        };
+
+        const settleRefresh = (token) => {
+          if (!refreshing) return;
+          pendingRefresh.delete(token);
+          if (pendingRefresh.size === 0) finishRefresh();
+        };
+
+        const sectionInput = (sc) => {
+          const resolved = resolveDates(sc);
+          const input = Object.assign({ tenant_id: cfg.tenant_id, report_type: sc.report_type }, resolved);
+          return { resolved, input, key: JSON.stringify(input) };
+        };
 
         const stopSection = (s) => {
           s.gen += 1;
@@ -490,6 +757,12 @@
           }
         };
 
+        const stopStaleSections = () => {
+          sectionNodes.forEach((s) => {
+            if (sectionInput(s.sc).key !== s.key) stopSection(s);
+          });
+        };
+
         const stopReports = () => {
           sectionNodes.forEach(stopSection);
         };
@@ -497,34 +770,39 @@
         const syncReports = () => {
           if (!accessConfirmed) return;
           sectionNodes.forEach((s) => {
-            const resolved = resolveDates(s.sc);
-            const input = Object.assign({ tenant_id: cfg.tenant_id, report_type: s.sc.report_type }, resolved);
-            const nextKey = JSON.stringify(input);
+            const { resolved, input, key: nextKey } = sectionInput(s.sc);
             if (nextKey === s.key) return;
             stopSection(s);
             const gen = s.gen;
             s.key = nextKey;
+            s.loading = true;
+            s.failed = false;
+            s.block.setAttribute("aria-busy", "true");
             watch("generate_report", input, (event) => {
               if (!accessConfirmed || s.gen !== gen) return;
               if (!event || typeof event !== "object") return;
               if (event.type === "error") {
                 const d = describeError(event.error);
-                s.body.replaceChildren(stateBox("error", d.title, d.msg, d.code));
+                replaceSection(s, stateBox("error", d.title, d.msg, d.code));
+                settleRefresh(s);
                 return;
               }
               if (event.type !== "data") return;
               if (event.result && event.result.isError) {
                 const d = describeError({ code: "tool_error", message: JSON.stringify(event.result) });
-                s.body.replaceChildren(stateBox("error", d.title, d.msg, d.code));
+                replaceSection(s, stateBox("error", d.title, d.msg, d.code));
+                settleRefresh(s);
                 return;
               }
               const payload = extractPayload(event.result);
               if (!payload || typeof payload !== "object") {
-                s.body.replaceChildren(stateBox("error", "Unexpected report response", "generate_report returned no readable JSON.", "unexpected_result"));
+                replaceSection(s, stateBox("error", "Unexpected report response", "generate_report returned no readable JSON.", "unexpected_result"));
+                settleRefresh(s);
                 return;
               }
               fetchedEl.textContent = "Live data fetched: " + new Date().toISOString();
-              s.body.replaceChildren(renderReportPayload(s.sc, payload, currency, resolved));
+              replaceSection(s, renderReportPayload(s.sc, payload, currency, resolved, s.idx, s.headingId), false);
+              settleRefresh(s);
             }, () => accessConfirmed && s.gen === gen).then((unsub) => {
               if (!accessConfirmed || s.gen !== gen) {
                 if (typeof unsub === "function") {
@@ -537,18 +815,36 @@
               if (!accessConfirmed || s.gen !== gen) return;
               s.key = null;
               const d = describeError(err);
-              s.body.replaceChildren(stateBox("error", d.title, d.msg, d.code));
+              replaceSection(s, stateBox("error", d.title, d.msg, d.code));
+              settleRefresh(s);
             });
           });
         };
 
         refreshBtn.disabled = false;
         refreshBtn.addEventListener("click", () => {
+          if (refreshing) return;
+          refreshing = true;
+          invalidating = true;
+          refreshBtn.disabled = true;
+          pendingRefresh.clear();
+          pendingRefresh.add(LIST_COMPANIES_TOKEN);
+          sectionNodes.forEach((s) => pendingRefresh.add(s));
+          sectionNodes.forEach((s) => {
+            s.loading = true;
+            s.failed = false;
+            s.block.setAttribute("aria-busy", "true");
+          });
+          announceStatus("Refreshing report from Tehtu Accounts...");
           fetchedEl.textContent = "Refreshing from Tehtu Accounts...";
-          if (accessConfirmed) syncReports();
+          if (accessConfirmed) stopStaleSections();
           Promise.resolve().then(() => mcp.invalidate(cfg.server)).catch((err) => {
             const d = describeError(err);
-            sectionNodes.forEach((s) => s.body.replaceChildren(stateBox("error", d.title, d.msg, d.code)));
+            renderSectionError(d.title, d.msg, d.code);
+            finishRefresh();
+          }).finally(() => {
+            invalidating = false;
+            if (pendingRefresh.size === 0) finishRefresh();
           });
         });
 
@@ -559,7 +855,8 @@
             companyEl.textContent = "Tehtu Accounts";
             stopReports();
             const d = describeError(event.error);
-            sectionNodes.forEach((s) => s.body.replaceChildren(stateBox("error", d.title, d.msg, d.code)));
+            renderSectionError(d.title, d.msg, d.code);
+            finishRefresh();
             return;
           }
           if (event.type !== "data") return;
@@ -568,7 +865,8 @@
             accessConfirmed = false;
             companyEl.textContent = "Tehtu Accounts";
             stopReports();
-            sectionNodes.forEach((s) => s.body.replaceChildren(stateBox("error", "Unexpected company list", "list_companies returned non-array data.", "unexpected_result")));
+            renderSectionError("Unexpected company list", "list_companies returned non-array data.", "unexpected_result");
+            finishRefresh();
             return;
           }
           const matched = companies.find((c) => c && String(c.id).toLowerCase() === cfg.tenant_id.toLowerCase());
@@ -577,31 +875,35 @@
             companyEl.textContent = "Tehtu Accounts";
             stopReports();
             const d = describeError({ code: "tenant_mismatch" });
-            sectionNodes.forEach((s) => s.body.replaceChildren(stateBox("error", d.title, d.msg, d.code)));
+            renderSectionError(d.title, d.msg, d.code);
+            finishRefresh();
             return;
           }
           accessConfirmed = true;
           if (typeof matched.name === "string" && matched.name) companyEl.textContent = matched.name;
           syncReports();
+          settleRefresh(LIST_COMPANIES_TOKEN);
         }).catch((err) => {
           accessConfirmed = false;
           companyEl.textContent = "Tehtu Accounts";
           stopReports();
           const d = describeError(err);
-          sectionNodes.forEach((s) => s.body.replaceChildren(stateBox("error", d.title, d.msg, d.code)));
+          renderSectionError(d.title, d.msg, d.code);
+          finishRefresh();
         });
       }
 
       if (document.readyState === "loading") {
         document.addEventListener("DOMContentLoaded", () => boot().catch((e) => {
-          document.getElementById("app").replaceChildren(stateBox("error", "Live report failed to start", String(e.message || e), "page_error"));
+          renderFatal("Live report failed to start", String(e.message || e), "page_error");
         }));
       } else {
         boot().catch((e) => {
-          document.getElementById("app").replaceChildren(stateBox("error", "Live report failed to start", String(e.message || e), "page_error"));
+          renderFatal("Live report failed to start", String(e.message || e), "page_error");
         });
       }
     })();
   </script>
 </body>
 </html>
+```

@@ -4,7 +4,7 @@ Read this reference before calling `generate_report` for a live Artifact, when
 the user chooses a live page over a static snapshot, or when diagnosing why a
 live page failed to load.
 
-A live Artifact uses `assets/live-report.html` and reruns `list_companies` and
+A live Artifact uses the HTML template in `references/live-report-template.md` and reruns `list_companies` and
 `generate_report` through the configured Tehtu Accounts connector whenever the
 page opens or when Refresh is clicked. It embeds **no figures** in the HTML and
 preserves exact decimal text when parsing report JSON. To switch between live
@@ -21,7 +21,7 @@ Claude Artifacts:
 
 If the host does not support live Artifact connector calls (for example Claude
 Code in a terminal, or when connector Artifacts are unavailable), build a static
-snapshot from `assets/report-snapshot.html` or show a Markdown table in chat and
+snapshot from `references/report-snapshot-template.md` or show a Markdown table in chat and
 explain plainly why it is a snapshot.
 
 ## Verify the report first
@@ -36,7 +36,7 @@ data.
 Embed only configuration (never rows, balances, totals, or company names meant
 to stay hidden before access confirmation) inside the
 `<script id="live-report-config" type="application/json">` element of
-`assets/live-report.html`, using script-safe JSON escapes (`<` as `\u003c`, `>`
+`references/live-report-template.md`, using script-safe JSON escapes (`<` as `\u003c`, `>`
 as `\u003e`, `&` as `\u0026`, U+2028 as `\u2028`, U+2029 as `\u2029`):
 
 ```json
@@ -88,7 +88,7 @@ Declare only the Tehtu Accounts connector and only the read-only tools
 `rows`, `totals`, `accounts`, `assets`, or `kpis` in `#live-report-config`: the
 template refuses configs that contain precomputed figures (`config_invalid`).
 
-## Error codes shown by `live-report.html`
+## Error codes shown by the live report template
 
 | Code | Meaning and next action |
 | --- | --- |
@@ -96,7 +96,7 @@ template refuses configs that contain precomputed figures (`config_invalid`).
 | `server_not_connected`, `needs_reauth` | Connect or reconnect Tehtu Accounts under Settings > Connectors, then click Refresh. |
 | `tenant_mismatch` | The active Tehtu connection does not include this pinned `tenant_id`. |
 | `blocked_by_policy`, `approval_required`, `not_in_manifest` | Organization or page policy blocked the Tehtu connector call. |
-| `config_invalid`, `config_unreadable`, `unexpected_result`, `page_error` | Page configuration or response-shape bug: rebuild from `assets/live-report.html`. |
+| `config_invalid`, `config_unreadable`, `unexpected_result`, `page_error` | Page configuration or response-shape bug: rebuild from `references/live-report-template.md`. |
 
 ## Disclosures in chat
 

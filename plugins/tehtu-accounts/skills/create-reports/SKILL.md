@@ -7,7 +7,7 @@ compatibility: Requires the connected Tehtu Accounts MCP tools (`list_companies`
 # Create Tehtu financial reports
 
 Build accurate, grounded financial reports from Tehtu Accounts and present them
-as a Claude Artifact (using `assets/report-snapshot.html`), a concise table in
+as a Claude Artifact (using `references/report-snapshot-template.md`), a concise table in
 chat, or a local file. Report tools only read; never run write tools from this
 skill.
 
@@ -65,11 +65,11 @@ skill.
 - **Live Claude Artifact (when the user wants a live or always-up-to-date
   dashboard and the host supports Artifact MCP connector calls):**
   read `references/live-artifact.md` first and build from
-  `assets/live-report.html`, embedding only configuration (never precomputed
+  `references/live-report-template.md`, embedding only configuration (never precomputed
   figures) inside `<script id="live-report-config" type="application/json">`.
 - **Snapshot Claude Artifact (default when the host supports HTML Artifacts and
   live connector Artifacts are not requested or unavailable):**
-  1. Build a self-contained HTML page from `assets/report-snapshot.html`,
+  1. Build a self-contained HTML page from `references/report-snapshot-template.md`,
      **mapping** the exact values returned by Tehtu into the template's
      `<script id="report-data" type="application/json">` schema (do not drop an
      unmapped raw API response into `#report-data`):
@@ -91,7 +91,7 @@ skill.
   terminal, or when the user asks for chat output):** show a compact Markdown
   table with company, period/date basis, currency, headline totals, and key
   lines.
-- **Local file:** write clean HTML (from `assets/report-snapshot.html`), CSV, or
+- **Local file:** write clean HTML (from `references/report-snapshot-template.md`), CSV, or
   Markdown only when the user asks to save a file locally.
 
 ## 3. Follow-ups and optional scheduled updates
