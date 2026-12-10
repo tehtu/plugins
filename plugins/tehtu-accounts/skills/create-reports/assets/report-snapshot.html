@@ -299,7 +299,7 @@
           <label for="filter" class="search-label">Filter lines</label>
           <input id="filter" class="search" type="search" placeholder="e.g. 4000 or Sales">
         </div>
-        <div class="meta" id="row-count"></div>
+        <div class="meta" id="row-count" role="status" aria-live="polite" aria-atomic="true"></div>
       </div>
       <div id="sections"></div>
     </main>
@@ -368,6 +368,7 @@
 
     const filterableRows = [];
     let rowCountEl = null;
+    let rowCountTimer = null;
 
     let scrollObservers = [];
     let resizeCleanups = [];
@@ -420,7 +421,9 @@
       const noticesEl = document.getElementById("notices");
       noticesEl.innerHTML = "";
       (REPORT_DATA.notices || []).forEach(function (msg) {
-        noticesEl.appendChild(el("div", "notice", msg));
+        const notice = el("div", "notice", msg);
+        notice.setAttribute("role", "note");
+        noticesEl.appendChild(notice);
       });
 
       clearScrollCues();
@@ -508,10 +511,10 @@
       });
 
       rowCountEl = document.getElementById("row-count");
-      applyFilter("");
+      applyFilter("", true);
     }
 
-    function applyFilter(query) {
+    function applyFilter(query, immediate) {
       const q = (query || "").trim().toLowerCase();
       let visibleRows = 0;
 
@@ -528,8 +531,13 @@
         if (matched) visibleRows += 1;
       }
 
-      rowCountEl.textContent =
-        visibleRows + (visibleRows === 1 ? " line shown" : " lines shown");
+      if (rowCountTimer !== null) clearTimeout(rowCountTimer);
+      const updateCount = function () {
+        rowCountTimer = null;
+        rowCountEl.textContent = visibleRows + (visibleRows === 1 ? " line shown" : " lines shown");
+      };
+      if (immediate) updateCount();
+      else rowCountTimer = setTimeout(updateCount, 250);
     }
 
     document.getElementById("filter").addEventListener("input", function (e) {
