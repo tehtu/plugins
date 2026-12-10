@@ -111,6 +111,53 @@
     h2 { font-size: 16px; margin: 0 0 4px; }
     h3 { font-size: 13px; color: var(--muted); margin: 14px 0 6px; text-transform: uppercase; letter-spacing: 0.03em; }
     table { width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 12px; }
+    .table-scroll-wrap { position: relative; margin-bottom: 12px; }
+    .table-scroll-wrap.is-scrollable {
+      border: 1px solid rgba(15, 118, 110, 0.22);
+      border-radius: 8px;
+    }
+    .table-scroll-wrap::before,
+    .table-scroll-wrap::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 28px;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.15s ease;
+      z-index: 1;
+    }
+    .table-scroll-wrap::before {
+      left: 0;
+      border-radius: 7px 0 0 7px;
+      background: linear-gradient(to right, var(--surface) 0%, rgba(255, 255, 255, 0.78) 55%, rgba(255, 255, 255, 0) 100%);
+    }
+    .table-scroll-wrap::after {
+      right: 0;
+      border-radius: 0 7px 7px 0;
+      background: linear-gradient(to left, var(--surface) 0%, rgba(255, 255, 255, 0.78) 55%, rgba(255, 255, 255, 0) 100%);
+    }
+    .table-scroll-wrap.can-scroll-left::before { opacity: 1; }
+    .table-scroll-wrap.can-scroll-right::after { opacity: 1; }
+    .table-scroll {
+      overflow-x: auto;
+      max-width: 100%;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: thin;
+      scrollbar-color: #cbd5e1 #f1f5f9;
+    }
+    .table-scroll-wrap.is-scrollable .table-scroll { border-radius: 7px; }
+    .table-scroll::-webkit-scrollbar { height: 6px; }
+    .table-scroll::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 9999px; }
+    .table-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    .table-scroll::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    .table-scroll:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+      border-radius: 8px;
+    }
+    .table-scroll table { margin-bottom: 0; }
     th, td { padding: 7px 10px; border-bottom: 1px solid var(--border); text-align: left; }
     thead th { font-size: 12px; font-weight: 600; color: var(--muted); background: var(--bg); }
     th.num, td.num { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -124,9 +171,20 @@
       flex-wrap: wrap;
       gap: 8px;
     }
+    @media (max-width: 600px) {
+      body { padding: 8px; }
+      header { padding: 18px 14px 16px; }
+      .state { margin: 12px 14px; }
+      section.report-block { padding: 16px 14px 18px; }
+      footer { padding: 12px 14px; }
+    }
     @media print {
       body { background: #fff; padding: 0; }
       .shell { border: none; box-shadow: none; }
+      .table-scroll { overflow: visible; }
+      .table-scroll-wrap { border: none; }
+      .table-scroll-wrap::before,
+      .table-scroll-wrap::after { display: none; }
       .actions { display: none; }
     }
   </style>
@@ -196,7 +254,7 @@
       function renderFatal(title, message, code) {
         const main = el("main");
         main.appendChild(stateBox("error", title, message, code));
-        document.getElementById("app").replaceChildren(main);
+        replaceContent(document.getElementById("app"), main);
       }
 
       // Parse JSON while preserving exact decimal digits of numeric values as strings
@@ -342,6 +400,42 @@
         }
       }
 
+      const scrollCleanups = new WeakMap();
+      function attachScrollCue(wrap, scroll) {
+        const update = () => {
+          const maxScroll = scroll.scrollWidth - scroll.clientWidth;
+          const isScrollable = maxScroll > 1;
+          wrap.classList.toggle("is-scrollable", isScrollable);
+          wrap.classList.toggle("can-scroll-left", isScrollable && scroll.scrollLeft > 1);
+          wrap.classList.toggle("can-scroll-right", isScrollable && scroll.scrollLeft < maxScroll - 1);
+        };
+        scroll.addEventListener("scroll", update, { passive: true });
+        let ro = null;
+        if (typeof ResizeObserver === "function") {
+          ro = new ResizeObserver(update);
+          ro.observe(scroll);
+          if (scroll.firstElementChild) ro.observe(scroll.firstElementChild);
+        } else {
+          window.addEventListener("resize", update, { passive: true });
+        }
+        const frame = requestAnimationFrame(update);
+        scrollCleanups.set(scroll, () => {
+          if (ro) ro.disconnect();
+          else window.removeEventListener("resize", update);
+          scroll.removeEventListener("scroll", update);
+          cancelAnimationFrame(frame);
+        });
+      }
+
+      function replaceContent(target, ...nodes) {
+        target.querySelectorAll(".table-scroll").forEach((scroll) => {
+          const cleanup = scrollCleanups.get(scroll);
+          if (cleanup) cleanup();
+          scrollCleanups.delete(scroll);
+        });
+        target.replaceChildren(...nodes);
+      }
+
       function findTotalLabelIdx(cells, numeric) {
         let lastNonEmpty = -1;
         let firstNonNum = -1;
@@ -387,7 +481,16 @@
           tbody.appendChild(tr);
         });
         table.appendChild(tbody);
-        return table;
+        const scrollWrap = el("div", "table-scroll-wrap");
+        const scroll = el("div", "table-scroll");
+        scroll.setAttribute("role", "region");
+        scroll.setAttribute("tabindex", "0");
+        if (labelledBy) scroll.setAttribute("aria-labelledby", labelledBy);
+        else scroll.setAttribute("aria-label", "Report table");
+        scroll.appendChild(table);
+        scrollWrap.appendChild(scroll);
+        attachScrollCue(scrollWrap, scroll);
+        return scrollWrap;
       }
 
       function renderKpis(items) {
@@ -548,12 +651,12 @@
           mcp = window.claude && typeof window.claude.use === "function" ? await window.claude.use("mcp") : null;
         } catch (err) {
           const d = describeError(err);
-          sectionNodes.forEach((s) => s.body.replaceChildren(stateBox("error", d.title, d.msg, d.code)));
+          sectionNodes.forEach((s) => replaceContent(s.body, stateBox("error", d.title, d.msg, d.code)));
           return;
         }
         if (!mcp) {
           const d = describeError({ code: "mcp_unavailable" });
-          sectionNodes.forEach((s) => s.body.replaceChildren(stateBox("error", d.title, d.msg, d.code)));
+          sectionNodes.forEach((s) => replaceContent(s.body, stateBox("error", d.title, d.msg, d.code)));
           return;
         }
 
@@ -620,25 +723,25 @@
               if (!event || typeof event !== "object") return;
               if (event.type === "error") {
                 const d = describeError(event.error);
-                s.body.replaceChildren(stateBox("error", d.title, d.msg, d.code));
+                replaceContent(s.body, stateBox("error", d.title, d.msg, d.code));
                 settleRefresh(s);
                 return;
               }
               if (event.type !== "data") return;
               if (event.result && event.result.isError) {
                 const d = describeError({ code: "tool_error", message: JSON.stringify(event.result) });
-                s.body.replaceChildren(stateBox("error", d.title, d.msg, d.code));
+                replaceContent(s.body, stateBox("error", d.title, d.msg, d.code));
                 settleRefresh(s);
                 return;
               }
               const payload = extractPayload(event.result);
               if (!payload || typeof payload !== "object") {
-                s.body.replaceChildren(stateBox("error", "Unexpected report response", "generate_report returned no readable JSON.", "unexpected_result"));
+                replaceContent(s.body, stateBox("error", "Unexpected report response", "generate_report returned no readable JSON.", "unexpected_result"));
                 settleRefresh(s);
                 return;
               }
               fetchedEl.textContent = "Live data fetched: " + new Date().toISOString();
-              s.body.replaceChildren(renderReportPayload(s.sc, payload, currency, resolved, s.idx, s.headingId));
+              replaceContent(s.body, renderReportPayload(s.sc, payload, currency, resolved, s.idx, s.headingId));
               settleRefresh(s);
             }, () => accessConfirmed && s.gen === gen).then((unsub) => {
               if (!accessConfirmed || s.gen !== gen) {
@@ -652,7 +755,7 @@
               if (!accessConfirmed || s.gen !== gen) return;
               s.key = null;
               const d = describeError(err);
-              s.body.replaceChildren(stateBox("error", d.title, d.msg, d.code));
+              replaceContent(s.body, stateBox("error", d.title, d.msg, d.code));
               settleRefresh(s);
             });
           });
@@ -671,7 +774,7 @@
           if (accessConfirmed) stopStaleSections();
           Promise.resolve().then(() => mcp.invalidate(cfg.server)).catch((err) => {
             const d = describeError(err);
-            sectionNodes.forEach((s) => s.body.replaceChildren(stateBox("error", d.title, d.msg, d.code)));
+            sectionNodes.forEach((s) => replaceContent(s.body, stateBox("error", d.title, d.msg, d.code)));
             finishRefresh();
           }).finally(() => {
             invalidating = false;
@@ -686,7 +789,7 @@
             companyEl.textContent = "Tehtu Accounts";
             stopReports();
             const d = describeError(event.error);
-            sectionNodes.forEach((s) => s.body.replaceChildren(stateBox("error", d.title, d.msg, d.code)));
+            sectionNodes.forEach((s) => replaceContent(s.body, stateBox("error", d.title, d.msg, d.code)));
             finishRefresh();
             return;
           }
@@ -696,7 +799,7 @@
             accessConfirmed = false;
             companyEl.textContent = "Tehtu Accounts";
             stopReports();
-            sectionNodes.forEach((s) => s.body.replaceChildren(stateBox("error", "Unexpected company list", "list_companies returned non-array data.", "unexpected_result")));
+            sectionNodes.forEach((s) => replaceContent(s.body, stateBox("error", "Unexpected company list", "list_companies returned non-array data.", "unexpected_result")));
             finishRefresh();
             return;
           }
@@ -706,7 +809,7 @@
             companyEl.textContent = "Tehtu Accounts";
             stopReports();
             const d = describeError({ code: "tenant_mismatch" });
-            sectionNodes.forEach((s) => s.body.replaceChildren(stateBox("error", d.title, d.msg, d.code)));
+            sectionNodes.forEach((s) => replaceContent(s.body, stateBox("error", d.title, d.msg, d.code)));
             finishRefresh();
             return;
           }
@@ -719,7 +822,7 @@
           companyEl.textContent = "Tehtu Accounts";
           stopReports();
           const d = describeError(err);
-          sectionNodes.forEach((s) => s.body.replaceChildren(stateBox("error", d.title, d.msg, d.code)));
+          sectionNodes.forEach((s) => replaceContent(s.body, stateBox("error", d.title, d.msg, d.code)));
           finishRefresh();
         });
       }
