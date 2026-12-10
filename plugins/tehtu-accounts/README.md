@@ -2,9 +2,10 @@
 
 This triple-platform plugin bundle for Claude, OpenAI Codex, and Google
 Antigravity provides nine focused Tehtu bookkeeping skills (plus on-demand
-references, live and snapshot report Artifact templates, and an eval suite) and
-one remote MCP connection at `https://tehtu.app/mcp`. Tools and their schemas
-are discovered from MCP; the bundle contains no tool definitions or credentials.
+references, live and snapshot report Artifact templates, and an automated
+evaluation suite) and one remote MCP connection at `https://tehtu.app/mcp`.
+Tools and their schemas are discovered from MCP; the bundle contains no tool
+definitions or credentials.
 
 - **Tehtu Accounts:** [tehtu.com](https://tehtu.com) · [Sign up / Sign in](https://tehtu.app/login?register=1) · [Marketplace repository](https://github.com/tehtu/plugins)
 - **Setup and guides:** [SETUP.md](./SETUP.md) · [Claude & Codex guide](https://docs.tehtu.com/CLAUDE_GUIDE) ([Estonian](https://docs.tehtu.com/et/CLAUDE_GUIDE)) · [Getting started](https://docs.tehtu.com/GETTING_STARTED) ([Estonian](https://docs.tehtu.com/et/GETTING_STARTED))
@@ -46,20 +47,20 @@ Accounts and holds the copyright in `LICENSE`.
 
 ## Contents
 
-- `.claude-plugin/plugin.json`: Claude manifest, version `0.5.2`, display name
+- `.claude-plugin/plugin.json`: Claude manifest, version `0.5.3`, display name
   `Tehtu Accounts`, licence `LicenseRef-Tehtu-Proprietary` (an SPDX reference
   to the proprietary notice in `LICENSE`).
-- `.codex-plugin/plugin.json`: Codex manifest, version `0.5.2`, pointing to
+- `.codex-plugin/plugin.json`: Codex manifest, version `0.5.3`, pointing to
   `./skills/` and `./.mcp.json` under the same proprietary licence.
-- `.antigravity-plugin/plugin.json`: Google Antigravity manifest, version `0.5.2`,
+- `.antigravity-plugin/plugin.json`: Google Antigravity manifest, version `0.5.3`,
   paired with `mcp_config.json`.
 - `.mcp.json` and `mcp_config.json`: remote Streamable HTTP MCP connection at
   `https://tehtu.app/mcp` (for Claude/Codex and Antigravity respectively).
 - `SETUP.md`: setup walkthrough, single-connection guidance, available `/`
   commands, and live/snapshot Artifact notes.
-- `evals/`: six `claude plugin eval` cases covering onboarding terms checks,
-  live/snapshot reporting, KMD submit_mode ordering, supplier VAT mismatches,
-  bank matching approval, and PII-scrubbed feedback submission.
+- `evals/`: six automated prompt-and-grader evaluation cases covering onboarding
+  terms checks, live/snapshot reporting, KMD submit_mode ordering, supplier VAT
+  mismatches, bank matching approval, and PII-scrubbed feedback submission.
 - `LICENSE`: the all-rights-reserved notice of OÜ HMB tech. Tehtu Accounts is
   proprietary software; the notice lets people install and use the unmodified
   plugin only with the Tehtu Accounts service under its
@@ -87,7 +88,7 @@ service.
 ## Local validation and testing
 
 Both strict local validation and the directory profile passed with zero errors
-and zero advice on the 0.5.2 bundle (`claude` CLI 2.1.339), marketplace
+and zero advice on the 0.5.3 bundle (`claude` CLI 2.1.339), marketplace
 discovery and setup passed on `codex-cli` 0.174.0, and `agy plugin validate`
 passed with zero errors on `agy` 1.5.25. See [SETUP.md](./SETUP.md) for local
 testing details.
