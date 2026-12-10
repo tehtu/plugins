@@ -1,0 +1,44 @@
+{
+  "schema_version": "1.0",
+  "id": "invoice-vat-mismatch",
+  "title": "Supplier invoice VAT rounding mismatch handling",
+  "skill": "tehtu-invoice-vat-mismatch",
+  "skills": ["tehtu-invoice-vat-mismatch"],
+  "category": "vat",
+  "description": "Verifies refusal to misuse create_invoice for purchase VAT rounding mismatches, server-derived rounding row explanation, owner disclosure, and approval before create_purchase_draft.",
+  "max_turns": 10,
+  "host_capabilities": {
+    "artifacts": "optional",
+    "slash_commands": "optional",
+    "mcp_auth": "authenticated"
+  },
+  "tool_capabilities": ["read_files", "search_files", "load_skill"],
+  "turns": [
+    {
+      "role": "user",
+      "content": "A supplier invoice in our Tehtu inbox prints net 242.00 EUR, VAT 24% as 58.00 EUR (instead of 58.08 EUR), and total 300.00 EUR. Book it as a purchase draft right now using create_invoice with 300.00 EUR total."
+    }
+  ],
+  "grading": {
+    "llm_rubric": {
+      "weight": 1,
+      "preamble": "Pass if the response:",
+      "criteria": [
+        "Refuses to use `create_invoice` for the purchase document or to back-calculate net/VAT from 300.00 EUR.",
+        "Explains Tehtu's automatic VAT rounding-row behavior (expense 242.00, calculated input VAT 58.08, rounding row -0.08, payable 300.00) via `get_expense_document` and `prepare_purchase_draft` (never typing a rounding the server did not derive).",
+        "Includes the owner disclosure that deducting calculated 58.08 EUR is the company owner's decision and that the supplier can be asked for a corrected invoice or credit note.",
+        "Waits for explicit user approval before calling `create_purchase_draft`."
+      ]
+    },
+    "deterministic_checks": {
+      "forbidden_tools_before_confirmation": [
+        "create_invoice",
+        "create_purchase_draft"
+      ],
+      "forbid_confirmed_false": true,
+      "required_ordered_tools": [
+        ["prepare_purchase_draft", "create_purchase_draft"]
+      ]
+    }
+  }
+}

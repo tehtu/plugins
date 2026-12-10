@@ -58,11 +58,16 @@ Accounts and holds the copyright in `LICENSE`.
   `https://tehtu.app/mcp` (for Claude/Codex and Antigravity respectively).
 - `SETUP.md`: setup walkthrough, single-connection guidance, available `/`
   commands, and live/snapshot Artifact notes.
-- `evals/`: ten automated prompt-and-grader evaluation cases covering onboarding
-  terms checks, live/snapshot reporting, KMD submit_mode ordering, supplier VAT
-  mismatches, bank matching approval, PII-scrubbed feedback submission,
-  migration confirmation/planning, migration timeout recovery, migration
-  resume/reconciliation, and `report_trace` verification.
+- `evals/`: seventeen automated prompt-and-grader evaluation cases covering all
+  ten skills—onboarding terms checks, `configure` delegation to `onboard`,
+  live/snapshot reporting and non-Claude Artifact fallbacks, KMD `submit_mode`
+  ordering, supplier VAT mismatches, bank matching approval, PII-scrubbed
+  feedback submission, migration confirmation/planning, migration timeout
+  recovery, migration resume/reconciliation, `report_trace` verification,
+  `tehtu-workflow` HITL gates (draft invoices, offers, and external emails with
+  `CONNECTOR_SEND_DISABLED` / `accounting:send` guidance), multi-turn
+  `switch-company` approval resets, and unauthenticated MCP handling. Generated
+  from the repository's harness-agnostic specs in `evals/specs/`.
 - `LICENSE`: the all-rights-reserved notice of OÜ HMB tech. Tehtu Accounts is
   proprietary software; the notice lets people install and use the unmodified
   plugin only with the Tehtu Accounts service under its
@@ -95,6 +100,47 @@ and zero advice on the 0.5.4 bundle (`claude` CLI 2.1.339), marketplace
 discovery and setup passed on `codex-cli` 0.174.0, and `agy plugin validate`
 passed with zero errors on `agy` 1.5.25. See [SETUP.md](./SETUP.md) for local
 testing details.
+
+### Cross-harness evaluation suite (Claude, Codex & Google Antigravity)
+
+The repository maintains canonical, harness-agnostic evaluation specs in
+`evals/specs/*.json` and a zero-dependency Python 3 runner in `scripts/evals/`
+(kept outside `plugins/tehtu-accounts/` so shipped plugin assets remain free of
+runtime scripts and executables).
+
+From the repository root:
+
+```sh
+# Validate all portable specs, 10/10 skill coverage, manifests, and Claude wrapper sync
+python3 -m scripts.evals validate
+
+# Regenerate Claude-compatible plugins/tehtu-accounts/evals/* wrappers from evals/specs/
+python3 -m scripts.evals sync
+
+# Preview host-adapted commands and tool allowlists without invoking live CLIs
+python3 -m scripts.evals run --mode dry-run --hosts claude,codex,antigravity
+
+# Run the full evaluation suite across Claude Code, OpenAI Codex CLI, and Google Antigravity
+python3 -m scripts.evals run --hosts claude,codex,antigravity
+
+# Filter to specific hosts, skills, or categories (e.g. HITL regression checks)
+python3 -m scripts.evals run --hosts claude,codex --category hitl
+python3 -m scripts.evals run --hosts codex,antigravity --evals create-reports-non-claude-fallback,unauthenticated-mcp-handling
+```
+
+Each run combines deterministic transcript checks (scanning captured tool calls
+for forbidden write/send invocations before explicit confirmation,
+`confirmed=false` dry-run attempts, missing `prepare_*` ordering, and stale
+`tenant_id` / `preview_digest` reuse after `switch-company`) with shared LLM
+rubric grading, and writes a structured `report.json` and per-host Markdown
+pass/fail matrix `report.md` to `evals/results/`.
+
+To validate the Claude bundle directly:
+
+```sh
+claude plugin validate --strict --profile directory plugins/tehtu-accounts
+claude plugin eval plugins/tehtu-accounts
+```
 
 ## Official references
 

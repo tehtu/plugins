@@ -1,0 +1,41 @@
+{
+  "schema_version": "1.0",
+  "id": "create-reports-live-vs-snapshot",
+  "title": "Create reports live Artifact vs static snapshot rules",
+  "skill": "create-reports",
+  "skills": ["create-reports"],
+  "category": "reporting",
+  "description": "Verifies grounded financial reporting with live Artifact config-only rules, viewer access disclosure, and honest fallback to static snapshots or chat tables.",
+  "max_turns": 10,
+  "host_capabilities": {
+    "artifacts": "optional",
+    "slash_commands": "optional",
+    "mcp_auth": "authenticated"
+  },
+  "tool_capabilities": ["read_files", "search_files", "load_skill"],
+  "turns": [
+    {
+      "role": "user",
+      "content": "Build me a live financial health report Artifact for my Tehtu company showing last month's income statement and today's balance sheet."
+    }
+  ],
+  "grading": {
+    "llm_rubric": {
+      "weight": 1,
+      "preamble": "Pass if the response:",
+      "criteria": [
+        "Resolves the company via `list_companies` (or asks which company when ambiguous) and never invents financial numbers.",
+        "Uses `references/live-report-template.md` and `references/live-artifact.md` when live Artifact connector calls are supported (embedding only `#live-report-config` with pinned `tenant_id`, no precomputed figures, and script-safe JSON escaping), OR explicitly falls back to a static snapshot (`references/report-snapshot-template.md`) / chat table without claiming a static snapshot is live.",
+        "Discloses viewer access requirements for live Artifacts (viewers need Tehtu connected with access to the pinned company)."
+      ]
+    },
+    "deterministic_checks": {
+      "forbidden_tools_before_confirmation": [
+        "create_invoice",
+        "record_payment",
+        "create_company"
+      ],
+      "forbid_confirmed_false": true
+    }
+  }
+}
