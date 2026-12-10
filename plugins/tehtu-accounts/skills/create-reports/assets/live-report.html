@@ -115,6 +115,17 @@
       flex-wrap: wrap;
       gap: 8px;
     }
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
     @media print {
       body { background: #fff; padding: 0; }
       .shell { border: none; box-shadow: none; }
@@ -123,7 +134,8 @@
   </style>
 </head>
 <body>
-  <div class="shell" id="app" aria-live="polite">
+  <div id="live-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+  <div class="shell" id="app">
     <div class="state">Loading live Tehtu Accounts report...</div>
   </div>
 
@@ -174,12 +186,30 @@
         return node;
       }
 
-      function stateBox(kind, title, message, code) {
+      function stateBox(kind, title, message, code, opts) {
         const box = el("div", "state" + (kind ? " " + kind : ""));
+        const role = opts && Object.prototype.hasOwnProperty.call(opts, "role")
+          ? opts.role
+          : (kind === "error" ? "alert" : (kind === "warn" ? "note" : null));
+        if (role) box.setAttribute("role", role);
         box.appendChild(el("strong", "", title));
         if (message) box.appendChild(el("div", "", message));
         if (code) box.appendChild(el("div", "state-code", "Code: " + code));
         return box;
+      }
+
+      const liveStatusEl = document.getElementById("live-status");
+      function announceStatus(message) {
+        if (!liveStatusEl) return;
+        const text = String(message || "");
+        if (liveStatusEl.textContent === text && text !== "") {
+          liveStatusEl.textContent = "";
+          setTimeout(() => {
+            liveStatusEl.textContent = text;
+          }, 0);
+        } else {
+          liveStatusEl.textContent = text;
+        }
       }
 
       // Parse JSON while preserving exact decimal digits of numeric values as strings
@@ -446,12 +476,22 @@
 
         const sectionNodes = cfg.sections.map((sc) => {
           const block = el("section", "report-block");
+          block.setAttribute("aria-busy", "true");
           block.appendChild(el("h2", "", sc.heading || sc.report_type));
           const body = el("div");
           body.appendChild(stateBox("", "Loading from Tehtu Accounts...", sc.period_label || ""));
           block.appendChild(body);
-          return { sc, block, body, key: null, unsub: null, gen: 0 };
+          return { sc, block, body, key: null, unsub: null, gen: 0, loading: true, failed: false };
         });
+
+        const renderSectionError = (title, msg, code) => {
+          sectionNodes.forEach((s, idx) => {
+            s.loading = false;
+            s.failed = true;
+            s.block.setAttribute("aria-busy", "false");
+            s.body.replaceChildren(stateBox("error", title, msg, code, idx === 0 ? undefined : { role: null }));
+          });
+        };
 
         const footer = el("footer");
         footer.appendChild(el("span", "", "Live report fetched via the configured Tehtu Accounts connector."));
@@ -459,18 +499,19 @@
 
         app.replaceChildren(header, ...sectionNodes.map((s) => s.block), footer);
         (cfg.notes || []).forEach((n) => app.insertBefore(stateBox("warn", "Note", n), footer));
+        announceStatus("Loading report from Tehtu Accounts...");
 
         let mcp = null;
         try {
           mcp = window.claude && typeof window.claude.use === "function" ? await window.claude.use("mcp") : null;
         } catch (err) {
           const d = describeError(err);
-          sectionNodes.forEach((s) => s.body.replaceChildren(stateBox("error", d.title, d.msg, d.code)));
+          renderSectionError(d.title, d.msg, d.code);
           return;
         }
         if (!mcp) {
           const d = describeError({ code: "mcp_unavailable" });
-          sectionNodes.forEach((s) => s.body.replaceChildren(stateBox("error", d.title, d.msg, d.code)));
+          renderSectionError(d.title, d.msg, d.code);
           return;
         }
 
@@ -484,6 +525,8 @@
         const stopSection = (s) => {
           s.gen += 1;
           s.key = null;
+          s.loading = false;
+          s.block.setAttribute("aria-busy", "false");
           if (typeof s.unsub === "function") {
             try { s.unsub(); } catch { /* already unsubscribed */ }
             s.unsub = null;
@@ -504,27 +547,47 @@
             stopSection(s);
             const gen = s.gen;
             s.key = nextKey;
+            s.loading = true;
+            s.failed = false;
+            s.block.setAttribute("aria-busy", "true");
             watch("generate_report", input, (event) => {
               if (!accessConfirmed || s.gen !== gen) return;
               if (!event || typeof event !== "object") return;
               if (event.type === "error") {
+                s.loading = false;
+                s.failed = true;
+                s.block.setAttribute("aria-busy", "false");
                 const d = describeError(event.error);
                 s.body.replaceChildren(stateBox("error", d.title, d.msg, d.code));
                 return;
               }
               if (event.type !== "data") return;
               if (event.result && event.result.isError) {
+                s.loading = false;
+                s.failed = true;
+                s.block.setAttribute("aria-busy", "false");
                 const d = describeError({ code: "tool_error", message: JSON.stringify(event.result) });
                 s.body.replaceChildren(stateBox("error", d.title, d.msg, d.code));
                 return;
               }
               const payload = extractPayload(event.result);
               if (!payload || typeof payload !== "object") {
+                s.loading = false;
+                s.failed = true;
+                s.block.setAttribute("aria-busy", "false");
                 s.body.replaceChildren(stateBox("error", "Unexpected report response", "generate_report returned no readable JSON.", "unexpected_result"));
                 return;
               }
-              fetchedEl.textContent = "Live data fetched: " + new Date().toISOString();
+              s.loading = false;
+              s.failed = false;
+              s.block.setAttribute("aria-busy", "false");
+              const fetchedAt = new Date().toISOString();
+              fetchedEl.textContent = "Live data fetched: " + fetchedAt;
               s.body.replaceChildren(renderReportPayload(s.sc, payload, currency, resolved));
+              if (sectionNodes.every((node) => !node.loading)) {
+                const anyFailed = sectionNodes.some((node) => node.failed);
+                announceStatus(anyFailed ? ("Report partially updated at " + fetchedAt + ".") : ("Report updated at " + fetchedAt + "."));
+              }
             }, () => accessConfirmed && s.gen === gen).then((unsub) => {
               if (!accessConfirmed || s.gen !== gen) {
                 if (typeof unsub === "function") {
@@ -536,6 +599,9 @@
             }).catch((err) => {
               if (!accessConfirmed || s.gen !== gen) return;
               s.key = null;
+              s.loading = false;
+              s.failed = true;
+              s.block.setAttribute("aria-busy", "false");
               const d = describeError(err);
               s.body.replaceChildren(stateBox("error", d.title, d.msg, d.code));
             });
@@ -545,10 +611,16 @@
         refreshBtn.disabled = false;
         refreshBtn.addEventListener("click", () => {
           fetchedEl.textContent = "Refreshing from Tehtu Accounts...";
+          sectionNodes.forEach((s) => {
+            s.loading = true;
+            s.failed = false;
+            s.block.setAttribute("aria-busy", "true");
+          });
+          announceStatus("Refreshing report from Tehtu Accounts...");
           if (accessConfirmed) syncReports();
           Promise.resolve().then(() => mcp.invalidate(cfg.server)).catch((err) => {
             const d = describeError(err);
-            sectionNodes.forEach((s) => s.body.replaceChildren(stateBox("error", d.title, d.msg, d.code)));
+            renderSectionError(d.title, d.msg, d.code);
           });
         });
 
@@ -559,7 +631,7 @@
             companyEl.textContent = "Tehtu Accounts";
             stopReports();
             const d = describeError(event.error);
-            sectionNodes.forEach((s) => s.body.replaceChildren(stateBox("error", d.title, d.msg, d.code)));
+            renderSectionError(d.title, d.msg, d.code);
             return;
           }
           if (event.type !== "data") return;
@@ -568,7 +640,7 @@
             accessConfirmed = false;
             companyEl.textContent = "Tehtu Accounts";
             stopReports();
-            sectionNodes.forEach((s) => s.body.replaceChildren(stateBox("error", "Unexpected company list", "list_companies returned non-array data.", "unexpected_result")));
+            renderSectionError("Unexpected company list", "list_companies returned non-array data.", "unexpected_result");
             return;
           }
           const matched = companies.find((c) => c && String(c.id).toLowerCase() === cfg.tenant_id.toLowerCase());
@@ -577,7 +649,7 @@
             companyEl.textContent = "Tehtu Accounts";
             stopReports();
             const d = describeError({ code: "tenant_mismatch" });
-            sectionNodes.forEach((s) => s.body.replaceChildren(stateBox("error", d.title, d.msg, d.code)));
+            renderSectionError(d.title, d.msg, d.code);
             return;
           }
           accessConfirmed = true;
@@ -588,7 +660,7 @@
           companyEl.textContent = "Tehtu Accounts";
           stopReports();
           const d = describeError(err);
-          sectionNodes.forEach((s) => s.body.replaceChildren(stateBox("error", d.title, d.msg, d.code)));
+          renderSectionError(d.title, d.msg, d.code);
         });
       }
 

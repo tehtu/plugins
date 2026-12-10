@@ -200,7 +200,7 @@
     <div id="notices"></div>
     <div class="toolbar">
       <input id="filter" class="search" type="search" placeholder="Filter account or line..." aria-label="Filter report lines">
-      <div class="meta" id="row-count"></div>
+      <div class="meta" id="row-count" role="status" aria-live="polite" aria-atomic="true"></div>
     </div>
     <div id="sections"></div>
     <footer>
@@ -266,8 +266,14 @@
       return node;
     }
 
-    function render(query) {
-      const q = (query || "").trim().toLowerCase();
+    let rowCountTimer = null;
+
+    function updateRowCount(visibleRows) {
+      document.getElementById("row-count").textContent =
+        visibleRows + (visibleRows === 1 ? " line shown" : " lines shown");
+    }
+
+    function renderStatic() {
       document.getElementById("company-name").textContent = REPORT_DATA.company;
       document.getElementById("report-title").textContent = REPORT_DATA.reportTitle;
       document.getElementById("report-meta").textContent =
@@ -287,9 +293,14 @@
       const noticesEl = document.getElementById("notices");
       noticesEl.innerHTML = "";
       (REPORT_DATA.notices || []).forEach(function (msg) {
-        noticesEl.appendChild(el("div", "notice", msg));
+        const notice = el("div", "notice", msg);
+        notice.setAttribute("role", "note");
+        noticesEl.appendChild(notice);
       });
+    }
 
+    function renderSections(query, immediate) {
+      const q = (query || "").trim().toLowerCase();
       const sectionsEl = document.getElementById("sections");
       sectionsEl.innerHTML = "";
       let visibleRows = 0;
@@ -330,14 +341,25 @@
         sectionsEl.appendChild(sectionNode);
       });
 
-      document.getElementById("row-count").textContent =
-        visibleRows + (visibleRows === 1 ? " line shown" : " lines shown");
+      if (rowCountTimer !== null) {
+        clearTimeout(rowCountTimer);
+        rowCountTimer = null;
+      }
+      if (immediate) {
+        updateRowCount(visibleRows);
+      } else {
+        rowCountTimer = setTimeout(function () {
+          rowCountTimer = null;
+          updateRowCount(visibleRows);
+        }, 250);
+      }
     }
 
     document.getElementById("filter").addEventListener("input", function (e) {
-      render(e.target.value);
+      renderSections(e.target.value, false);
     });
-    render("");
+    renderStatic();
+    renderSections("", true);
   </script>
 </body>
 </html>
