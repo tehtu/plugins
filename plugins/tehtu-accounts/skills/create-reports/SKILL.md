@@ -1,13 +1,14 @@
 ---
 name: create-reports
-description: Generate Tehtu Accounts financial reports (trial balance, balance sheet, income statement, cash flow), account balances, overdue receivables summaries, and report-balance provenance traces, and present them as interactive live or snapshot HTML Claude Artifacts, clean chat tables, or local files, with optional scheduled Artifact refreshes. Use when the user invokes /create-reports or asks for a P&L, balance sheet, cash flow, trial balance, financial health summary, overdue receivables, account balance, or to trace where a report figure comes from.
-compatibility: Requires the connected Tehtu Accounts MCP tools (`list_companies`, `generate_report`, `get_account_balance`, `list_invoices`, `get_chart_of_accounts`; optional `report_trace` tools for provenance drills). Live Artifacts require Tehtu Accounts connected on claude.ai with artifact connectors enabled; otherwise reports render as snapshot Artifacts, chat tables, or local files. Cowork scheduled tasks are optional.
+description: Generate Tehtu Accounts financial reports (trial balance, balance sheet, income statement, cash flow), account balances, overdue receivables summaries, and report-balance provenance traces, and present them as interactive live MCP App views (`io.modelcontextprotocol/ui`), static HTML snapshots, clean chat tables, or local files, with optional scheduled refreshes. Use when the user invokes /create-reports or asks for a P&L, balance sheet, cash flow, trial balance, financial health summary, overdue receivables, account balance, or to trace where a report figure comes from.
+compatibility: Requires the connected Tehtu Accounts MCP tools (`list_companies`, `generate_report`, `get_account_balance`, `list_invoices`, `get_chart_of_accounts`; optional `report_trace` tools for provenance drills). Interactive live reports use the hosted MCP App (`io.modelcontextprotocol/ui`, `ui://` resource linked via `_meta.ui.resourceUri`) on MCP Apps-capable hosts; non-UI hosts fall back cleanly to static HTML snapshots (`references/report-snapshot-template.md`), chat tables, or local files. Cowork scheduled tasks are optional.
 ---
 
 # Create Tehtu financial reports
 
 Build accurate, grounded financial reports from Tehtu Accounts and present them
-as a Claude Artifact (using `references/report-snapshot-template.md`), a concise table in
+as an interactive live MCP App view (on MCP Apps-capable hosts), a static HTML
+snapshot (using `references/report-snapshot-template.md`), a concise table in
 chat, or a local file. Report tools only read; never run write tools from this
 skill.
 
@@ -62,13 +63,17 @@ skill.
 
 ## 2. Choose presentation format
 
-- **Live Claude Artifact (when the user wants a live or always-up-to-date
-  dashboard and the host supports Artifact MCP connector calls):**
-  read `references/live-artifact.md` first and build from
-  `references/live-report-template.md`, embedding only configuration (never precomputed
-  figures) inside `<script id="live-report-config" type="application/json">`.
-- **Snapshot Claude Artifact (default when the host supports HTML Artifacts and
-  live connector Artifacts are not requested or unavailable):**
+- **Live MCP App report (when the user wants a live or always-up-to-date
+  interactive report and the host supports MCP Apps `io.modelcontextprotocol/ui`):**
+  read `references/live-artifact.md` first, verify the company via
+  `list_companies` and the report via `generate_report`, and invoke the hosted
+  read-only MCP App report presentation tool on `https://tehtu.app/mcp` (whose
+  `_meta.ui.resourceUri` points to the `ui://` live report view matching
+  `references/live-report-template.md`). Pass only configuration parameters
+  (pinned `tenant_id`, section definitions, and date presets or ISO dates —
+  never precomputed figures or unverified company names).
+- **Static HTML snapshot (default when the host supports HTML previews/Artifacts
+  or local HTML files, and live MCP Apps are not requested or unavailable):**
   1. Build a self-contained HTML page from `references/report-snapshot-template.md`,
      **mapping** the exact values returned by Tehtu into the template's
      `<script id="report-data" type="application/json">` schema (do not drop an
@@ -83,14 +88,15 @@ skill.
      Serialize that JSON with script-safe escapes (`<` as `\u003c`, `>` as
      `\u003e`, `&` as `\u0026`, U+2028 as `\u2028`, U+2029 as `\u2029`) so
      untrusted report text can never close the script tag or execute HTML/JS.
-  2. Never call a static snapshot Artifact "live" or claim reloading it
-     refreshes Tehtu data. State the exact date/time snapshot basis clearly.
-  3. Keep the full row-level table inside the Artifact and write a short 3 to 5
+  2. Never call a static snapshot "live" or claim reloading it refreshes Tehtu
+     data. State the exact date/time snapshot timestamp clearly.
+  3. Keep the full row-level table inside the snapshot and write a short 3 to 5
      line summary of the headline figures in chat.
-- **Chat table (when Artifacts are unavailable, such as Claude Code in a
-  terminal, or when the user asks for chat output):** show a compact Markdown
-  table with company, period/date basis, currency, headline totals, and key
-  lines.
+- **Chat table (when inline MCP Apps UI and HTML previews are unavailable, such
+  as Codex CLI, Claude Code, or Antigravity without MCP Apps UI, or when the
+  user asks for chat output):** show a compact Markdown table with company,
+  period/date basis, explicit snapshot timestamp, currency, headline totals, and
+  key lines.
 - **Local file:** write clean HTML (from `references/report-snapshot-template.md`), CSV, or
   Markdown only when the user asks to save a file locally.
 
