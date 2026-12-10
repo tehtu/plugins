@@ -59,8 +59,8 @@ not duplicate journal entries.
 ## 3. Confirm and execute (`migration_execute`)
 
 `migration_execute` requires explicit user approval (`confirmed: true`) in
-**every** confirmation mode — including **Act without confirmation** (`never`).
-It is never automatic.
+**every** confirmation mode, including **Act without confirmation** (`never`).
+It is never automatic, and it takes no idempotency key (it is non-idempotent).
 
 1. Show the exact target company (`tenant_id`), validated bundle summary, file
    kinds, row counts, and relevant domain caveats below.
@@ -93,19 +93,49 @@ It is never automatic.
   - In the web app, historical payment import lives on `/migration` (not
     `/payments`), and legacy `/migration/service` links redirect there.
 
-## 4. Resume failed runs and handle `MIGRATION_STEP_FILE_CHANGED`
+## 4. Timeout recovery, resuming failed runs, and `MIGRATION_STEP_FILE_CHANGED`
 
+- **On timeout, lost response, or unknown `migration_execute` outcome:**
+  1. **Stop immediately and never retry automatically.** `migration_execute`
+     takes no idempotency key, is non-idempotent, and always requires explicit
+     user approval (`confirmed: true`).
+  2. Inspect existing runs first with `migration_list_runs` and
+     `migration_run_status` (or stop and point to
+     `https://tehtu.app/migration` if the `migration` tool group is not enabled)
+     to see whether a run was recorded, is still in progress, failed partway
+     through, or already completed.
+  3. Choose the safe recovery path from the inspected state:
+     - **Still `running`:** wait and recheck `migration_run_status` rather than
+       issuing another write.
+     - **Already `succeeded`:** report that run and check
+       `reconciliation.checks_passed`.
+     - **`partial`, `failed`, or a `RUNNING` step left by a lost request:**
+       resume with `resume_from_run_id` for the **same** `tenant_id` using the
+       exact original bundle after explicit user approval (`confirmed: true`).
+     - **No matching run listed:** do **not** treat an absent entry in
+       `migration_list_runs` as proof that the timed-out write cannot still be
+       in flight or take effect. Recheck `migration_list_runs` and ask the user
+       to verify the run and target records in Tehtu
+       (`https://tehtu.app/migration`) so both request completion and absence of
+       created records are confirmed before approving (`confirmed: true`) any
+       new `migration_execute` call.
 - **On step failure:** reuse the returned run `id` via `resume_from_run_id` for
   the **same** `tenant_id` rather than starting a brand-new run. Confirm the
   resume action with `confirmed: true` before executing.
 - **On `MIGRATION_STEP_FILE_CHANGED`:**
-  1. **Stop the resume immediately** — do not retry or force execution.
-  2. Name the exact `earlier_file_name` and `file_digest` returned by Tehtu and
-     explain that a file from an already-completed step no longer matches the
-     original run's digest.
-  3. Ask the user to choose whether to **restore the original file** (matching
-     `earlier_file_name` and `file_digest`) so the run can be resumed safely, or
-     **start a new migration run** instead.
+  1. **Stop the resume immediately:** do not retry or force execution.
+  2. Inspect the prior run with `migration_run_status` so committed and
+     attempted steps are visible, name the exact `earlier_file_name` and
+     `file_digest` returned by Tehtu, and explain that this guard triggers
+     whenever a file from any previously attempted step (completed, partial,
+     running, or failed) changed or when another file duplicates content from a
+     previously attempted step.
+  3. Direct recovery toward **restoring the original unchanged file and bundle**
+     (matching `earlier_file_name` and `file_digest`) so `resume_from_run_id`
+     can safely continue without re-importing committed steps. Never present
+     starting a fresh migration run as an equivalent safe choice: if the source
+     file genuinely needs edits, inspect and reconcile already-committed records
+     in Tehtu first before approving any separate import.
 
 ## 5. Inspect status, reconcile, and verify provenance
 

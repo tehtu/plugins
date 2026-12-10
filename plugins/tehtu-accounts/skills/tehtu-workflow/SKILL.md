@@ -333,5 +333,14 @@ Stop the write workflow and inspect existing records first.
   to inspect the payment in Tehtu first. For a justified retry of the same
   approved payment, reuse the **exact same `idempotency_key` and payload**;
   never invent a new key to bypass an error.
+- **`migration_execute`:** takes no idempotency key and always requires explicit
+  user approval (`confirmed: true`). On a timeout, lost response, or unknown
+  outcome, stop immediately and never retry automatically. Inspect existing runs
+  first via `migration_list_runs` and `migration_run_status` (wait and recheck
+  if `running`; report if `succeeded`; resume with `resume_from_run_id` and
+  `confirmed: true` if `partial`/`failed`). Do not treat an absent entry in
+  `migration_list_runs` as proof that the timed-out write cannot still take
+  effect: verify in Tehtu (`https://tehtu.app/migration`) before confirming any
+  new run. See the `migrate` skill for full recovery rules.
 - On authorization failures, explain what reconnection or permission change is
   needed; never bypass company access, period locks, or accounting guards.
