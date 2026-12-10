@@ -23,6 +23,7 @@ compatibility: Requires the connected Tehtu Accounts MCP tools (`list_companies`
      company to work with and stop; never silently pick a default.
 4. **Reset state on switch:** whenever the active company changes, discard all
    previously retrieved `tenant_id`, `contact_id`, `account_id`, `invoice_id`,
-   `offer_id`, `bank_account_id`, preview digests, and write approvals from the
-   previous company. Use the newly selected `tenant_id` for every subsequent
-   tool call.
+   `offer_id`, `bank_account_id`, migration run IDs (`resume_from_run_id`),
+   preview digests, and write approvals from the previous company. Never resume
+   a migration run against another `tenant_id`. Use the newly selected
+   `tenant_id` for every subsequent tool call.
