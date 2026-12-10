@@ -9,6 +9,9 @@
       --bg: #f8f9fb;
       --surface: #ffffff;
       --border: #e2e8f0;
+      --control-border: #64748b;
+      --control-border-hover: #475569;
+      --focus-ring: #0f766e;
       --text: #0f172a;
       --muted: #475569;
       --accent: #0f766e;
@@ -70,9 +73,15 @@
       font-weight: 600;
       cursor: pointer;
     }
-    button.secondary { border-color: var(--border); color: var(--text); font-weight: 500; }
+    button.secondary { border-color: var(--control-border); color: var(--text); font-weight: 500; }
     button:disabled { opacity: 0.5; cursor: default; }
     button:hover:not(:disabled) { background: var(--accent-soft); }
+    button.secondary:hover:not(:disabled) { background: var(--bg); border-color: var(--control-border-hover); }
+    button:focus-visible,
+    .search:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
     .state {
       margin: 16px 28px;
       padding: 14px 16px;
