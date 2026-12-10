@@ -480,6 +480,27 @@
             return mcp.watchTool(cfg.server, tool, input, handler);
           });
         let accessConfirmed = false;
+        let refreshing = false;
+        const LIST_COMPANIES_TOKEN = "list_companies";
+        const pendingRefresh = new Set();
+
+        const finishRefresh = () => {
+          refreshing = false;
+          pendingRefresh.clear();
+          refreshBtn.disabled = false;
+        };
+
+        const settleRefresh = (token) => {
+          if (!refreshing) return;
+          pendingRefresh.delete(token);
+          if (pendingRefresh.size === 0) finishRefresh();
+        };
+
+        const sectionInput = (sc) => {
+          const resolved = resolveDates(sc);
+          const input = Object.assign({ tenant_id: cfg.tenant_id, report_type: sc.report_type }, resolved);
+          return { resolved, input, key: JSON.stringify(input) };
+        };
 
         const stopSection = (s) => {
           s.gen += 1;
@@ -490,6 +511,12 @@
           }
         };
 
+        const stopStaleSections = () => {
+          sectionNodes.forEach((s) => {
+            if (sectionInput(s.sc).key !== s.key) stopSection(s);
+          });
+        };
+
         const stopReports = () => {
           sectionNodes.forEach(stopSection);
         };
@@ -497,9 +524,7 @@
         const syncReports = () => {
           if (!accessConfirmed) return;
           sectionNodes.forEach((s) => {
-            const resolved = resolveDates(s.sc);
-            const input = Object.assign({ tenant_id: cfg.tenant_id, report_type: s.sc.report_type }, resolved);
-            const nextKey = JSON.stringify(input);
+            const { resolved, input, key: nextKey } = sectionInput(s.sc);
             if (nextKey === s.key) return;
             stopSection(s);
             const gen = s.gen;
@@ -510,21 +535,25 @@
               if (event.type === "error") {
                 const d = describeError(event.error);
                 s.body.replaceChildren(stateBox("error", d.title, d.msg, d.code));
+                settleRefresh(s);
                 return;
               }
               if (event.type !== "data") return;
               if (event.result && event.result.isError) {
                 const d = describeError({ code: "tool_error", message: JSON.stringify(event.result) });
                 s.body.replaceChildren(stateBox("error", d.title, d.msg, d.code));
+                settleRefresh(s);
                 return;
               }
               const payload = extractPayload(event.result);
               if (!payload || typeof payload !== "object") {
                 s.body.replaceChildren(stateBox("error", "Unexpected report response", "generate_report returned no readable JSON.", "unexpected_result"));
+                settleRefresh(s);
                 return;
               }
               fetchedEl.textContent = "Live data fetched: " + new Date().toISOString();
               s.body.replaceChildren(renderReportPayload(s.sc, payload, currency, resolved));
+              settleRefresh(s);
             }, () => accessConfirmed && s.gen === gen).then((unsub) => {
               if (!accessConfirmed || s.gen !== gen) {
                 if (typeof unsub === "function") {
@@ -538,17 +567,25 @@
               s.key = null;
               const d = describeError(err);
               s.body.replaceChildren(stateBox("error", d.title, d.msg, d.code));
+              settleRefresh(s);
             });
           });
         };
 
         refreshBtn.disabled = false;
         refreshBtn.addEventListener("click", () => {
+          if (refreshing) return;
+          refreshing = true;
+          refreshBtn.disabled = true;
+          pendingRefresh.clear();
+          pendingRefresh.add(LIST_COMPANIES_TOKEN);
+          sectionNodes.forEach((s) => pendingRefresh.add(s));
           fetchedEl.textContent = "Refreshing from Tehtu Accounts...";
-          if (accessConfirmed) syncReports();
+          if (accessConfirmed) stopStaleSections();
           Promise.resolve().then(() => mcp.invalidate(cfg.server)).catch((err) => {
             const d = describeError(err);
             sectionNodes.forEach((s) => s.body.replaceChildren(stateBox("error", d.title, d.msg, d.code)));
+            finishRefresh();
           });
         });
 
@@ -560,6 +597,7 @@
             stopReports();
             const d = describeError(event.error);
             sectionNodes.forEach((s) => s.body.replaceChildren(stateBox("error", d.title, d.msg, d.code)));
+            finishRefresh();
             return;
           }
           if (event.type !== "data") return;
@@ -569,6 +607,7 @@
             companyEl.textContent = "Tehtu Accounts";
             stopReports();
             sectionNodes.forEach((s) => s.body.replaceChildren(stateBox("error", "Unexpected company list", "list_companies returned non-array data.", "unexpected_result")));
+            finishRefresh();
             return;
           }
           const matched = companies.find((c) => c && String(c.id).toLowerCase() === cfg.tenant_id.toLowerCase());
@@ -578,17 +617,20 @@
             stopReports();
             const d = describeError({ code: "tenant_mismatch" });
             sectionNodes.forEach((s) => s.body.replaceChildren(stateBox("error", d.title, d.msg, d.code)));
+            finishRefresh();
             return;
           }
           accessConfirmed = true;
           if (typeof matched.name === "string" && matched.name) companyEl.textContent = matched.name;
           syncReports();
+          settleRefresh(LIST_COMPANIES_TOKEN);
         }).catch((err) => {
           accessConfirmed = false;
           companyEl.textContent = "Tehtu Accounts";
           stopReports();
           const d = describeError(err);
           sectionNodes.forEach((s) => s.body.replaceChildren(stateBox("error", d.title, d.msg, d.code)));
+          finishRefresh();
         });
       }
 
