@@ -21,7 +21,7 @@ inferred VAT-on-sales declaration. The usual individual review remains valid.
 1. Select the company by returned name and `tenant_id`; read `get_setup_status`,
    `get_company_settings`, and `get_chart_of_accounts`. Use
    `prepare_vat_setup_defaults` when listed to review existing mapping choices
-   and missing VAT accounts. For a pending registration, pass the owner-stated
+   and missing VAT accounts. For a pending registration, supply the owner-stated
    prospective `vat_registered` to the planner. Preserve configured accounts,
    including custom ones; any replacement needs an explicit before/after
    proposal and approval. Use registration facts the user already stated without
