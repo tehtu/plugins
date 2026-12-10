@@ -20,7 +20,7 @@ operated by OÜ HMB tech.
 
 | Plugin | Description | Version |
 | --- | --- | --- |
-| [**tehtu-accounts**](plugins/tehtu-accounts) | Estonian bookkeeping in Tehtu Accounts: company setup, live and snapshot financial reports, draft invoices, offers, bank matching, expenses, KMD VAT return checks, and connector feedback. | See `plugin.json` |
+| [**tehtu-accounts**](plugins/tehtu-accounts) | Estonian bookkeeping in Tehtu Accounts: company setup, bookkeeping migration, live and snapshot financial reports, draft invoices, offers, bank matching, expenses, KMD VAT return checks, and connector feedback. | See `plugin.json` |
 
 ## Installation
 

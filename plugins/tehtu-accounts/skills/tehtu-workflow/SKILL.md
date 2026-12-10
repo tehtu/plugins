@@ -1,7 +1,7 @@
 ---
 name: tehtu-workflow
-description: Core Tehtu Accounts bookkeeping workflow for company/ID selection, confirmation modes, invoice lookup and delivery history, draft invoice preparation and edits, contacts and Business Register lookup, recording completed payments, previewing and sending invoice emails, offers and offer emails, expense document review into purchase drafts, invoice actions, credit notes, recurring invoices, document evidence review, purchase orders, products/assets/expense reports, platform-independent migration, and uncertain-write recovery. Requires the connected Tehtu MCP tools. Delegates setup to `onboard`, company switching to `switch-company`, reports to `create-reports`, bank matching to `bank-matching`, KMD/TSD to `kmd-filing`, supplier VAT rounding mismatches to `tehtu-invoice-vat-mismatch`, and connector feedback to `tehtu-feedback`.
-compatibility: Requires the connected Tehtu Accounts MCP tools. Optional groups (invoice_send, offers, offer_send, expenses, invoice_actions, invoice_corrections, document_review, purchase_orders, recurring, products, assets, expense_reports, migration, feedback) apply only when listed by the connected server.
+description: Core Tehtu Accounts bookkeeping workflow for company/ID selection, confirmation modes, invoice lookup and delivery history, draft invoice preparation and edits, contacts and Business Register lookup, recording completed payments, previewing and sending invoice emails, offers and offer emails, expense document review into purchase drafts, invoice actions, credit notes, recurring invoices, document evidence review, purchase orders, products/assets/expense reports, and uncertain-write recovery. Requires the connected Tehtu MCP tools. Delegates setup to `onboard`, company switching to `switch-company`, reports to `create-reports`, bank matching to `bank-matching`, KMD/TSD to `kmd-filing`, migration to `migrate`, supplier VAT rounding mismatches to `tehtu-invoice-vat-mismatch`, and connector feedback to `tehtu-feedback`.
+compatibility: Requires the connected Tehtu Accounts MCP tools. Optional groups (invoice_send, offers, offer_send, expenses, invoice_actions, invoice_corrections, document_review, purchase_orders, recurring, products, assets, expense_reports, feedback) apply only when listed by the connected server.
 ---
 
 # Tehtu accounting workflow
@@ -26,6 +26,7 @@ them ad hoc here:
 - **Financial statements, account balances, receivables aging, report Artifacts, and `report_trace` provenance drills:** `create-reports` (`/tehtu-accounts:create-reports`).
 - **Bank transactions, payment/journal-line matching, bank-row payments, and bank reconciliations:** `bank-matching` (`/tehtu-accounts:bank-matching`).
 - **Estonian VAT return (KMD) readiness, preview, status, e-MTA grant, conditional 2FA send, and TSD hand-off:** `kmd-filing` (`/tehtu-accounts:kmd-filing`).
+- **Platform-independent bookkeeping migration (presets, validation, planning, confirmed execution, resume recovery, and post-run reconciliation):** `migrate` (`/tehtu-accounts:migrate`).
 - **Supplier invoice whose printed VAT differs from rate x net (up to 0.50 EUR):** `tehtu-invoice-vat-mismatch`.
 - **Report a connector bug, wrong result, or missing MCP feature:** `tehtu-feedback` (`/tehtu-accounts:tehtu-feedback`).
 
@@ -45,8 +46,10 @@ the user configures how often the agent asks for confirmation:
   preview and confirm emails, payments, company settings and irreversible actions.
 - **Act without confirmation** (`never`): execute requested writes and sends
   directly without an extra confirmation turn (`confirmed`, `preview_digest` on
-  `send_invoice_email`, and `digest` on `send_offer_email` are optional). Still
-  ask for genuinely missing accounting or tax facts (such as an unresolved VAT
+  `send_invoice_email`, and `digest` on `send_offer_email` are optional).
+  **Exception:** `migration_execute` still requires explicit user confirmation
+  (`confirmed=true`) even in `never` mode (delegate to `migrate`). Still ask
+  for genuinely missing accounting or tax facts (such as an unresolved VAT
   rate) and stop on blockers.
 
 Follow the connected MCP server's active instructions and tool schemas as the
@@ -296,7 +299,7 @@ Before using any of the optional or domain-specific tool groups below, read
 - **Offers and offer emailing** (`offers`, `offer_send`)
 - **Expense document review into purchase drafts** (`expenses`)
 - **Invoice actions, recurring templates, and credit notes** (`invoice_actions`, `recurring`, `invoice_corrections`)
-- **Document review, purchase orders, products, fixed assets, expense reports, and migrations** (`document_review`, `purchase_orders`, `products`, `assets`, `expense_reports`, `migration`)
+- **Document review, purchase orders, products, fixed assets, and expense reports** (`document_review`, `purchase_orders`, `products`, `assets`, `expense_reports`); delegate bookkeeping migrations (`migration`) to `migrate` (`/tehtu-accounts:migrate`)
 - **Error and connector feedback** (`feedback`): whenever any Tehtu tool or migration call hits an unexpected error, wrong result, or missing capability, offer to send a scrubbed report via `tehtu-feedback` (`feedback_send`, after showing exact text for user approval)
 
 ## Unknown write outcome and recovery
@@ -330,5 +333,14 @@ Stop the write workflow and inspect existing records first.
   to inspect the payment in Tehtu first. For a justified retry of the same
   approved payment, reuse the **exact same `idempotency_key` and payload**;
   never invent a new key to bypass an error.
+- **`migration_execute`:** takes no idempotency key and always requires explicit
+  user approval (`confirmed: true`). On a timeout, lost response, or unknown
+  outcome, stop immediately and never retry automatically. Inspect existing runs
+  first via `migration_list_runs` and `migration_run_status` (wait and recheck
+  if `running`; report if `succeeded`; resume with `resume_from_run_id` and
+  `confirmed: true` if `partial`/`failed`). Do not treat an absent entry in
+  `migration_list_runs` as proof that the timed-out write cannot still take
+  effect: verify in Tehtu (`https://tehtu.app/migration`) before confirming any
+  new run. See the `migrate` skill for full recovery rules.
 - On authorization failures, explain what reconnection or permission change is
   needed; never bypass company access, period locks, or accounting guards.

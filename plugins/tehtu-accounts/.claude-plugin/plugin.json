@@ -2,8 +2,8 @@
   "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
   "name": "tehtu-accounts",
   "displayName": "Tehtu Accounts",
-  "version": "0.5.3",
-  "description": "Estonian bookkeeping in Tehtu Accounts: company setup, live and snapshot financial reports, draft invoices, offers, bank matching, expenses, KMD VAT return checks, and connector feedback.",
+  "version": "0.5.4",
+  "description": "Estonian bookkeeping in Tehtu Accounts: company setup, bookkeeping migration, live and snapshot financial reports, draft invoices, offers, bank matching, expenses, KMD VAT return checks, and connector feedback.",
   "author": {
     "name": "OÜ HMB tech",
     "url": "https://tehtu.com"
@@ -22,7 +22,8 @@
     "kmd",
     "reports",
     "balance sheet",
-    "cash flow"
+    "cash flow",
+    "migration"
   ],
   "icon": "./.claude-plugin/icon.png",
   "privacyPolicyUrl": "https://tehtu.com/privacy",
