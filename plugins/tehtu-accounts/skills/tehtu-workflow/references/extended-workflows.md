@@ -166,7 +166,11 @@ sentence).
   assets, or tax history). Run `migration_validate` and `migration_plan` before any write
   (both are read-only and write nothing), confirm the exact bundle and counts with the user,
   and call `migration_execute` with `confirmed: true` (always confirmed, never
-  automatic). Historical `invoices` import subledger records only (no GL journal entries).
+  automatic). Historical `invoices` import subledger records only (no GL journal entries);
+  `vat_treatment` distinguishes only `STANDARD` and `REVERSE_CHARGE`, so importing zero-tax or
+  SmartAccounts `VABA` lines with `vat_rate=0` preserves the zero VAT amount and totals but does
+  not preserve a separate exempt vs zero-rated KMD classification (flag zero-tax source codes for
+  separate review on VAT-registered companies).
   For `payments`: rows with `journal_reference` (or `reference` without `settlement_account_code`)
   link atomically to the existing posted journal on `payment_date` and **never create a duplicate
   journal entry** (pass `post_journal_entries: true` when importing `journal_entries` in the same
@@ -182,6 +186,14 @@ sentence).
   run per payment row during `migration_execute`, skipping unmatched rows rather than duplicating
   journals, so do not ask the user for a separate test company just to verify that
   `journal_reference` does not duplicate journal entries.
+  After importing an external chart of accounts (for example SmartAccounts `10311` receivables
+  and `21311` payables), remind the user to update default AR/AP control accounts under
+  **Settings -> Accounting** (`/settings/accounting`) so future invoices post to the imported
+  control accounts instead of default `1200`/`2100`; post-run reconciliation checks strictly
+  against the configured AR/AP accounts, so if `10311`/`21311` were not mapped beforehand, verify
+  their balances directly in the date-filtered trial balance. When reconciling SmartAccounts cutoff
+  reports, compare at the exact cutover date (excluding future-dated invoices) and sum per-customer
+  subtotals in `nouded` CSV exports (which omit a grand-total row).
   On step failure, reuse the returned run `id` via
   `resume_from_run_id` rather than starting a new run. Inspect prior runs and
   post-run reconciliation checks with `migration_list_runs` and
