@@ -1,0 +1,26 @@
+name: Validate Manifests
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+jobs:
+  validate:
+    name: Manifest parity, schema, and bundle hygiene
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Check manifest parity and schema validation
+        run: python3 scripts/generate_manifests.py --check
+
+      - name: Run manifest generator unit tests
+        run: python3 -m unittest discover -s scripts -p 'test_*.py' -v

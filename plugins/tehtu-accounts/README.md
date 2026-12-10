@@ -1,14 +1,14 @@
-# Tehtu Accounts plugin (Claude, Codex & Google Antigravity)
+# Tehtu Accounts plugin
 
-This triple-platform plugin bundle for Claude, OpenAI Codex, and Google
-Antigravity provides ten focused Tehtu bookkeeping skills (plus on-demand
-references, live and snapshot report Artifact templates, and an automated
-evaluation suite) and one remote MCP connection at `https://tehtu.app/mcp`.
-Tools and their schemas are discovered from MCP; the bundle contains no tool
-definitions or credentials.
+This multi-harness plugin bundle for AI coding assistants and MCP clients
+provides ten focused Tehtu bookkeeping skills (plus on-demand references, live
+and snapshot report Artifact templates, and an automated evaluation suite) and
+one remote Streamable HTTP MCP connection at `https://tehtu.app/mcp`. Tools and
+their schemas are discovered from MCP; the bundle contains no local server,
+executable, tool definitions, or credentials.
 
 - **Tehtu Accounts:** [tehtu.com](https://tehtu.com) · [Sign up / Sign in](https://tehtu.app/login?register=1) · [Marketplace repository](https://github.com/tehtu/plugins)
-- **Setup and guides:** [SETUP.md](./SETUP.md) · [Claude & Codex guide](https://docs.tehtu.com/CLAUDE_GUIDE) ([Estonian](https://docs.tehtu.com/et/CLAUDE_GUIDE)) · [Getting started](https://docs.tehtu.com/GETTING_STARTED) ([Estonian](https://docs.tehtu.com/et/GETTING_STARTED))
+- **Setup and guides:** [SETUP.md](./SETUP.md) · [AI assistant guide](https://docs.tehtu.com/CLAUDE_GUIDE) ([Estonian](https://docs.tehtu.com/et/CLAUDE_GUIDE)) · [Getting started](https://docs.tehtu.com/GETTING_STARTED) ([Estonian](https://docs.tehtu.com/et/GETTING_STARTED))
 - **Tools and automation:** [MCP tools reference](https://docs.tehtu.com/MCP_TOOLS) ([Estonian](https://docs.tehtu.com/et/MCP_TOOLS)) · [Accounting recipes](https://docs.tehtu.com/RECIPES) ([Estonian](https://docs.tehtu.com/et/RECIPES)) · [Tehtu CLI](https://docs.tehtu.com/CLI_INSTALL) · [Accounts API](https://docs.tehtu.com/ACCOUNTS_API)
 - **Support and legal:** [FAQ](https://docs.tehtu.com/FAQ) (`support@tehtu.app`) · [Privacy Policy](https://tehtu.com/privacy) · [Terms of Service](https://tehtu.com/terms)
 
@@ -21,18 +21,28 @@ In Claude Code (2.1.275 or later):
 ```
 
 See [SETUP.md](./SETUP.md) and the
-[Claude, Codex & Antigravity guide](https://docs.tehtu.com/CLAUDE_GUIDE) for
-step-by-step installation and sign-in instructions for:
+[AI assistant guide](https://docs.tehtu.com/CLAUDE_GUIDE) for step-by-step
+installation, OAuth sign-in, single-connection rules, and skill invocation for:
 
-- **Claude Desktop / Cowork:** install from the Anthropic Plugin Directory or
-  add the `tehtu/plugins` marketplace in Claude.
+- **Claude Code & Claude Desktop / Cowork:** install from the Anthropic Plugin
+  Directory or add the `tehtu/plugins` marketplace.
 - **OpenAI Codex CLI:** add the `tehtu/plugins` marketplace and authenticate
   the `tehtu-accounts` MCP connector via browser OAuth.
-- **Google Antigravity (AGY):** follow the
-  [Google Antigravity setup guide](https://docs.tehtu.com/CLAUDE_GUIDE#google-antigravity)
-  to add this plugin from `tehtu/plugins`, then open
+- **Google Antigravity (AGY):** install from `tehtu/plugins`, then open
   **Settings → Customizations → Installed MCP Servers** and click
   **Authenticate** next to `tehtu` to sign in with Tehtu via browser OAuth.
+- **Cursor & Grok Build:** add `tehtu/plugins` via `.cursor-plugin/marketplace.json`
+  or `.agents/plugins/marketplace.json` (loads `.cursor-plugin/plugin.json`,
+  `.mcp.json`, and `skills/`).
+- **Gemini CLI:** install the extension backed by `gemini-extension.json`
+  (`httpUrl: https://tehtu.app/mcp` and automatic `skills/` discovery).
+- **VS Code & GitHub Copilot:** enable Agent Plugins from `tehtu/plugins` or
+  copy `templates/vscode/mcp.json` into `.vscode/mcp.json` and point your
+  workspace skills path at `plugins/tehtu-accounts/skills/`.
+- **OpenCode, Cline & generic Streamable HTTP MCP clients:** copy the verified
+  template from `templates/opencode/opencode.json` or
+  `templates/cline/cline_mcp_settings.json` (or connect directly to
+  `https://tehtu.app/mcp` with OAuth) and load `plugins/tehtu-accounts/skills/`.
 
 ## Readiness
 
@@ -54,8 +64,15 @@ Accounts and holds the copyright in `LICENSE`.
   `./skills/` and `./.mcp.json` under the same proprietary licence.
 - `.antigravity-plugin/plugin.json`: Google Antigravity manifest, version `0.5.4`,
   paired with `mcp_config.json`.
+- `.cursor-plugin/plugin.json`: Cursor & Grok Build manifest, version `0.5.4`,
+  pointing to `./skills/` and `./.mcp.json`.
+- `gemini-extension.json`: Gemini CLI extension manifest, version `0.5.4`,
+  declaring `httpUrl: "https://tehtu.app/mcp"` with automatic `./skills/`
+  discovery.
 - `.mcp.json` and `mcp_config.json`: remote Streamable HTTP MCP connection at
-  `https://tehtu.app/mcp` (for Claude/Codex and Antigravity respectively).
+  `https://tehtu.app/mcp` (shared by Claude, Codex, Cursor, Grok Build, and
+  VS Code / GitHub Copilot, and by Antigravity respectively). All manifests are
+  generated from the repository's canonical `plugin-metadata.json`.
 - `SETUP.md`: setup walkthrough, single-connection guidance, available `/`
   commands, and live/snapshot Artifact notes.
 - `evals/`: ten automated prompt-and-grader evaluation cases covering onboarding
