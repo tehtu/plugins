@@ -9,6 +9,9 @@
       --bg: #f8f9fb;
       --surface: #ffffff;
       --border: #e2e8f0;
+      --control-border: #64748b;
+      --control-border-hover: #475569;
+      --focus-ring: #0f766e;
       --text: #0f172a;
       --muted: #475569;
       --accent: #0f766e;
@@ -71,7 +74,7 @@
       align-items: center;
     }
     button {
-      border: 1px solid var(--border);
+      border: 1px solid var(--control-border);
       background: var(--surface);
       color: var(--text);
       padding: 7px 12px;
@@ -79,11 +82,20 @@
       font-size: 13px;
       cursor: pointer;
     }
-    button:hover { background: var(--bg); }
+    button:hover {
+      background: var(--bg);
+      border-color: var(--control-border-hover);
+    }
+    button:focus-visible,
+    .search:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
     .kpis {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
       gap: 12px;
+      margin: 0;
       padding: 20px 28px;
       border-bottom: 1px solid var(--border);
       background: #fcfcfd;
@@ -100,6 +112,7 @@
       margin-bottom: 4px;
     }
     .kpi-value {
+      margin: 0;
       font-size: 20px;
       font-weight: 700;
       font-family: var(--mono);
@@ -122,13 +135,31 @@
       flex-wrap: wrap;
       align-items: center;
     }
+    .filter-control {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      max-width: 100%;
+    }
+    .search-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      white-space: nowrap;
+    }
     .search {
       width: 260px;
       max-width: 100%;
       padding: 7px 10px;
-      border: 1px solid var(--border);
+      border: 1px solid var(--control-border);
+      background: var(--surface);
+      color: var(--text);
       border-radius: 8px;
       font-size: 13px;
+    }
+    .search:hover {
+      border-color: var(--control-border-hover);
     }
     section {
       padding: 12px 28px 20px;
@@ -148,7 +179,7 @@
       border-bottom: 1px solid var(--border);
       text-align: left;
     }
-    th {
+    thead th {
       font-size: 12px;
       font-weight: 600;
       color: var(--muted);
@@ -160,7 +191,7 @@
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
     }
-    tr.total td {
+    tr.total th, tr.total td {
       font-weight: 700;
       background: var(--accent-soft);
       border-top: 2px solid var(--border);
@@ -196,13 +227,18 @@
         <button type="button" onclick="window.print()">Print / Save PDF</button>
       </div>
     </header>
-    <div class="kpis" id="kpis"></div>
-    <div id="notices"></div>
-    <div class="toolbar">
-      <input id="filter" class="search" type="search" placeholder="Filter account or line..." aria-label="Filter report lines">
-      <div class="meta" id="row-count"></div>
-    </div>
-    <div id="sections"></div>
+    <main>
+      <dl class="kpis" id="kpis"></dl>
+      <div id="notices"></div>
+      <div class="toolbar">
+        <div class="filter-control">
+          <label for="filter" class="search-label">Filter lines</label>
+          <input id="filter" class="search" type="search" placeholder="e.g. 4000 or Sales">
+        </div>
+        <div class="meta" id="row-count"></div>
+      </div>
+      <div id="sections"></div>
+    </main>
     <footer>
       <span id="snapshot-note">Static snapshot generated from Tehtu Accounts data.</span>
       <span id="currency-note"></span>
@@ -266,8 +302,10 @@
       return node;
     }
 
-    function render(query) {
-      const q = (query || "").trim().toLowerCase();
+    const filterableRows = [];
+    let rowCountEl = null;
+
+    function mountReport() {
       document.getElementById("company-name").textContent = REPORT_DATA.company;
       document.getElementById("report-title").textContent = REPORT_DATA.reportTitle;
       document.getElementById("report-meta").textContent =
@@ -278,8 +316,8 @@
       kpisEl.innerHTML = "";
       (REPORT_DATA.kpis || []).forEach(function (item) {
         const card = el("div", "kpi");
-        card.appendChild(el("div", "kpi-label", item.label));
-        card.appendChild(el("div", "kpi-value", item.value));
+        card.appendChild(el("dt", "kpi-label", item.label));
+        card.appendChild(el("dd", "kpi-value", item.value));
         kpisEl.appendChild(card);
       });
       kpisEl.style.display = (REPORT_DATA.kpis || []).length ? "grid" : "none";
@@ -292,52 +330,108 @@
 
       const sectionsEl = document.getElementById("sections");
       sectionsEl.innerHTML = "";
-      let visibleRows = 0;
+      filterableRows.length = 0;
 
-      (REPORT_DATA.sections || []).forEach(function (sec) {
-        const numeric = new Set(sec.numericColumns || []);
-        const matched = (sec.rows || []).filter(function (row) {
-          if (!q || row.isTotal) return true;
-          return (row.cells || []).some(function (cell) {
-            return String(cell).toLowerCase().includes(q);
-          });
+      function findTotalLabelIdx(cells, numeric) {
+        let lastNonEmpty = -1;
+        let firstNonNum = -1;
+        cells.forEach(function (cell, idx) {
+          if (!numeric.has(idx)) {
+            if (firstNonNum === -1) firstNonNum = idx;
+            if (String(cell === undefined || cell === null ? "" : cell).trim() !== "") {
+              lastNonEmpty = idx;
+            }
+          }
         });
+        if (lastNonEmpty !== -1) return lastNonEmpty;
+        return firstNonNum !== -1 ? firstNonNum : 0;
+      }
 
+      (REPORT_DATA.sections || []).forEach(function (sec, secIdx) {
+        const numeric = new Set(sec.numericColumns || []);
         const sectionNode = el("section");
-        if (sec.title) sectionNode.appendChild(el("h2", "", sec.title));
+        let labelId = "report-title";
+        if (sec.title) {
+          labelId = "section-heading-" + secIdx;
+          const h2 = el("h2", "", sec.title);
+          h2.id = labelId;
+          sectionNode.appendChild(h2);
+        }
+        sectionNode.setAttribute("aria-labelledby", labelId);
 
         const table = el("table");
+        table.setAttribute("aria-labelledby", labelId);
         const thead = el("thead");
         const headRow = el("tr");
         (sec.columns || []).forEach(function (col, idx) {
-          headRow.appendChild(el("th", numeric.has(idx) ? "num" : "", col));
+          const th = el("th", numeric.has(idx) ? "num" : "", col);
+          th.setAttribute("scope", "col");
+          headRow.appendChild(th);
         });
         thead.appendChild(headRow);
         table.appendChild(thead);
 
         const tbody = el("tbody");
-        matched.forEach(function (row) {
-          if (!row.isTotal) visibleRows += 1;
+        (sec.rows || []).forEach(function (row) {
           const tr = el("tr", row.isTotal ? "total" : "");
-          (row.cells || []).forEach(function (cell, idx) {
+          const cells = row.cells || [];
+          const labelIdx = row.isTotal ? findTotalLabelIdx(cells, numeric) : -1;
+          cells.forEach(function (cell, idx) {
             const cls = numeric.has(idx) ? "num" : "";
-            tr.appendChild(el("td", cls, cell));
+            if (row.isTotal && idx === labelIdx) {
+              const th = el("th", cls, cell);
+              th.setAttribute("scope", "row");
+              tr.appendChild(th);
+            } else {
+              tr.appendChild(el("td", cls, cell));
+            }
           });
           tbody.appendChild(tr);
+
+          if (!row.isTotal) {
+            filterableRows.push({
+              tr: tr,
+              searchCells: cells.map(function (cell) {
+                return String(cell).toLowerCase();
+              }),
+              hidden: false
+            });
+          }
         });
         table.appendChild(tbody);
         sectionNode.appendChild(table);
         sectionsEl.appendChild(sectionNode);
       });
 
-      document.getElementById("row-count").textContent =
+      rowCountEl = document.getElementById("row-count");
+      applyFilter("");
+    }
+
+    function applyFilter(query) {
+      const q = (query || "").trim().toLowerCase();
+      let visibleRows = 0;
+
+      for (let i = 0; i < filterableRows.length; i += 1) {
+        const entry = filterableRows[i];
+        const matched = !q || entry.searchCells.some(function (cell) {
+          return cell.includes(q);
+        });
+        const shouldHide = !matched;
+        if (entry.hidden !== shouldHide) {
+          entry.tr.hidden = shouldHide;
+          entry.hidden = shouldHide;
+        }
+        if (matched) visibleRows += 1;
+      }
+
+      rowCountEl.textContent =
         visibleRows + (visibleRows === 1 ? " line shown" : " lines shown");
     }
 
     document.getElementById("filter").addEventListener("input", function (e) {
-      render(e.target.value);
+      applyFilter(e.target.value);
     });
-    render("");
+    mountReport();
   </script>
 </body>
 </html>
