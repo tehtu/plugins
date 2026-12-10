@@ -157,16 +157,33 @@ sentence).
   `list_expense_reports`/`get_expense_report`. For `create_product` and
   `update_product`, show exact details and follow the active confirmation mode.
 - **Platform-independent migration (`migration`):** call `migration_presets` to
-  inspect supported provider presets and connector-allowed bookkeeping file
-  kinds (accounts, contacts, journals, sales/purchase invoices, e-invoices,
-  payments, bank transactions, quotes, orders, recurring invoices, and cost
-  centers; use `prepare_opening_balances` / `post_opening_balances` for
-  opening balances, `prepare_bank_account` / `create_bank_account` for bank
-  accounts, and Tehtu for employees, expense reports, inventory, fixed
-  assets, or tax history). Run `migration_validate` and `migration_plan` before any write
+  inspect supported provider presets (`generic`, `merit`, `smartaccounts`,
+  `directo`) and all 19 connector-allowed non-PII bookkeeping file kinds
+  (accounts, contacts, journals, sales/purchase invoices, e-invoices,
+  payments, bank transactions, quotes, orders, recurring invoices, cost
+  centers, `products`, `product_categories`, `warehouses`, `stock_adjustments`,
+  `fixed_assets`, `expenses`, and `kmd_history`; use
+  `prepare_opening_balances` / `post_opening_balances` for `opening_balances`,
+  `prepare_bank_account` / `create_bank_account` for `bank_accounts`, and
+  Tehtu web `/migration` or the API for excluded payroll/employee PII datasets:
+  `employees`, `payroll_history`, `leave_balances`, and `tsd_history`).
+  For mixed sales and purchase e-invoice XML bundles, pass
+  `e_invoice_contact_mode: "both"` (alongside `"customer"` and `"supplier"`)
+  across `migration_validate`, `migration_plan`, and `migration_execute`.
+  Run `migration_validate` and `migration_plan` before any write
   (both are read-only and write nothing), confirm the exact bundle and counts with the user,
   and call `migration_execute` with `confirmed: true` (always confirmed, never
-  automatic). Historical `invoices` import subledger records only (no GL journal entries);
+  automatic). For payroll PII datasets or manual web review, hand off to
+  `/migration` via `get_setup_link` with `step: "migration"` and an optional
+  provider preset (`generic`, `merit`, `smartaccounts`, or `directo`; legacy
+  `step: "smartaccounts_migration"` remains a backward-compatible alias).
+  For local export directories from any supported provider, users can run the
+  unified CLI command
+  `tehtu migration sync --provider <smartaccounts|merit|directo|generic>`
+  (detects, normalizes, validates, plans, and saves a dry run before explicit
+  `--confirm` execution, with `resume_from_run_id` recovery and post-run
+  reconciliation; `tehtu migration smartaccounts-sync` remains a deprecated
+  alias delegating to `--provider smartaccounts`). Historical `invoices` import subledger records only (no GL journal entries);
   `vat_treatment` distinguishes only `STANDARD` and `REVERSE_CHARGE`, so importing zero-tax or
   SmartAccounts `VABA` lines with `vat_rate=0` preserves the zero VAT amount and totals but does
   not preserve a separate exempt vs zero-rated KMD classification (flag zero-tax source codes for
