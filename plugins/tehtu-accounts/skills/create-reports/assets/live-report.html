@@ -102,6 +102,53 @@
     h2 { font-size: 16px; margin: 0 0 4px; }
     h3 { font-size: 13px; color: var(--muted); margin: 14px 0 6px; text-transform: uppercase; letter-spacing: 0.03em; }
     table { width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 12px; }
+    .table-scroll-wrap { position: relative; margin-bottom: 12px; }
+    .table-scroll-wrap.is-scrollable {
+      border: 1px solid rgba(15, 118, 110, 0.22);
+      border-radius: 8px;
+    }
+    .table-scroll-wrap::before,
+    .table-scroll-wrap::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 28px;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.15s ease;
+      z-index: 1;
+    }
+    .table-scroll-wrap::before {
+      left: 0;
+      border-radius: 7px 0 0 7px;
+      background: linear-gradient(to right, var(--surface) 0%, rgba(255, 255, 255, 0.78) 55%, rgba(255, 255, 255, 0) 100%);
+    }
+    .table-scroll-wrap::after {
+      right: 0;
+      border-radius: 0 7px 7px 0;
+      background: linear-gradient(to left, var(--surface) 0%, rgba(255, 255, 255, 0.78) 55%, rgba(255, 255, 255, 0) 100%);
+    }
+    .table-scroll-wrap.can-scroll-left::before { opacity: 1; }
+    .table-scroll-wrap.can-scroll-right::after { opacity: 1; }
+    .table-scroll {
+      overflow-x: auto;
+      max-width: 100%;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: thin;
+      scrollbar-color: #cbd5e1 #f1f5f9;
+    }
+    .table-scroll-wrap.is-scrollable .table-scroll { border-radius: 7px; }
+    .table-scroll::-webkit-scrollbar { height: 6px; }
+    .table-scroll::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 9999px; }
+    .table-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    .table-scroll::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    .table-scroll:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+      border-radius: 8px;
+    }
+    .table-scroll table { margin-bottom: 0; }
     th, td { padding: 7px 10px; border-bottom: 1px solid var(--border); text-align: left; }
     th { font-size: 12px; font-weight: 600; color: var(--muted); background: var(--bg); }
     th.num, td.num { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -115,10 +162,21 @@
       flex-wrap: wrap;
       gap: 8px;
     }
+    @media (max-width: 600px) {
+      body { padding: 8px; }
+      header { padding: 18px 14px 16px; }
+      .state { margin: 12px 14px; }
+      section.report-block { padding: 16px 14px 18px; }
+      footer { padding: 12px 14px; }
+    }
     @media print {
       body { background: #fff; padding: 0; }
       .shell { border: none; box-shadow: none; }
       .actions { display: none; }
+      .table-scroll { overflow: visible; }
+      .table-scroll-wrap { border: none; }
+      .table-scroll-wrap::before,
+      .table-scroll-wrap::after { display: none; }
     }
   </style>
 </head>
@@ -304,12 +362,41 @@
         }
       }
 
-      function buildTable(columns, numericIdx, rows) {
+      let headingSeq = 0;
+      function nextHeadingId(prefix) {
+        headingSeq += 1;
+        return prefix + "-" + headingSeq;
+      }
+
+      function attachScrollCue(wrap, scroll) {
+        const update = () => {
+          const maxScroll = scroll.scrollWidth - scroll.clientWidth;
+          const isScrollable = maxScroll > 1;
+          wrap.classList.toggle("is-scrollable", isScrollable);
+          wrap.classList.toggle("can-scroll-left", isScrollable && scroll.scrollLeft > 1);
+          wrap.classList.toggle("can-scroll-right", isScrollable && scroll.scrollLeft < maxScroll - 1);
+        };
+        scroll.addEventListener("scroll", update, { passive: true });
+        if (typeof ResizeObserver === "function") {
+          const ro = new ResizeObserver(update);
+          ro.observe(scroll);
+          if (scroll.firstElementChild) ro.observe(scroll.firstElementChild);
+        } else {
+          window.addEventListener("resize", update, { passive: true });
+        }
+        requestAnimationFrame(update);
+      }
+
+      function buildTable(columns, numericIdx, rows, a11y) {
         const numeric = new Set(numericIdx);
         const table = el("table");
         const thead = el("thead");
         const hr = el("tr");
-        columns.forEach((c, i) => hr.appendChild(el("th", numeric.has(i) ? "num" : "", c)));
+        columns.forEach((c, i) => {
+          const th = el("th", numeric.has(i) ? "num" : "", c);
+          th.setAttribute("scope", "col");
+          hr.appendChild(th);
+        });
         thead.appendChild(hr);
         table.appendChild(thead);
         const tbody = el("tbody");
@@ -319,7 +406,20 @@
           tbody.appendChild(tr);
         });
         table.appendChild(tbody);
-        return table;
+
+        const scrollWrap = el("div", "table-scroll-wrap");
+        const scroll = el("div", "table-scroll");
+        scroll.setAttribute("role", "region");
+        scroll.setAttribute("tabindex", "0");
+        if (a11y && a11y.labelledBy) {
+          scroll.setAttribute("aria-labelledby", a11y.labelledBy);
+        } else {
+          scroll.setAttribute("aria-label", (a11y && a11y.label) || "Report table");
+        }
+        scroll.appendChild(table);
+        scrollWrap.appendChild(scroll);
+        attachScrollCue(scrollWrap, scroll);
+        return scrollWrap;
       }
 
       function renderKpis(items) {
@@ -337,7 +437,7 @@
         return String(v === undefined || v === null ? "0.00" : v) + " " + currency;
       }
 
-      function renderReportPayload(section, data, currency, resolved) {
+      function renderReportPayload(section, data, currency, resolved, sectionHeadingId) {
         const wrap = el("div");
         const basis = resolved.as_of_date ? ("As of " + resolved.as_of_date) : (resolved.start_date + " to " + resolved.end_date);
         wrap.appendChild(el("div", "meta", (section.period_label ? section.period_label + " (" + basis + ")" : basis)));
@@ -350,12 +450,16 @@
           ]));
           const rev = (data.revenue || []).map((a) => ({ cells: [a.account_code, a.account_name, a.net_balance], isTotal: false }));
           rev.push({ cells: ["", "Total Revenue", data.total_revenue], isTotal: true });
-          wrap.appendChild(el("h3", "", "Revenue"));
-          wrap.appendChild(buildTable(["Code", "Account", "Amount (" + currency + ")"], [2], rev));
+          const revHeading = el("h3", "", "Revenue");
+          revHeading.id = nextHeadingId("table-heading");
+          wrap.appendChild(revHeading);
+          wrap.appendChild(buildTable(["Code", "Account", "Amount (" + currency + ")"], [2], rev, { labelledBy: revHeading.id }));
           const exp = (data.expenses || []).map((a) => ({ cells: [a.account_code, a.account_name, a.net_balance], isTotal: false }));
           exp.push({ cells: ["", "Total Expenses", data.total_expenses], isTotal: true });
-          wrap.appendChild(el("h3", "", "Expenses"));
-          wrap.appendChild(buildTable(["Code", "Account", "Amount (" + currency + ")"], [2], exp));
+          const expHeading = el("h3", "", "Expenses");
+          expHeading.id = nextHeadingId("table-heading");
+          wrap.appendChild(expHeading);
+          wrap.appendChild(buildTable(["Code", "Account", "Amount (" + currency + ")"], [2], exp, { labelledBy: expHeading.id }));
           return wrap;
         }
 
@@ -369,8 +473,10 @@
           [["Assets", data.assets, data.total_assets], ["Liabilities", data.liabilities, data.total_liabilities], ["Equity", data.equity, data.total_equity]].forEach(([label, list, total]) => {
             const rows = (list || []).map((a) => ({ cells: [a.account_code, a.account_name, a.net_balance], isTotal: false }));
             rows.push({ cells: ["", "Total " + label, total], isTotal: true });
-            wrap.appendChild(el("h3", "", label));
-            wrap.appendChild(buildTable(["Code", "Account", "Balance (" + currency + ")"], [2], rows));
+            const subHeading = el("h3", "", label);
+            subHeading.id = nextHeadingId("table-heading");
+            wrap.appendChild(subHeading);
+            wrap.appendChild(buildTable(["Code", "Account", "Balance (" + currency + ")"], [2], rows, { labelledBy: subHeading.id }));
           });
           return wrap;
         }
@@ -383,7 +489,12 @@
           ]));
           const rows = (data.accounts || []).map((a) => ({ cells: [a.account_code, a.account_name, a.debit_balance, a.credit_balance, a.net_balance], isTotal: false }));
           rows.push({ cells: ["", "Totals", data.total_debits, data.total_credits, ""], isTotal: true });
-          wrap.appendChild(buildTable(["Code", "Account", "Debit", "Credit", "Net"], [2, 3, 4], rows));
+          wrap.appendChild(buildTable(
+            ["Code", "Account", "Debit", "Credit", "Net"],
+            [2, 3, 4],
+            rows,
+            sectionHeadingId ? { labelledBy: sectionHeadingId } : { label: section.heading || "Trial Balance" }
+          ));
           return wrap;
         }
 
@@ -397,8 +508,10 @@
           [["Operating Activities", data.operating_activities, data.total_operating], ["Investing Activities", data.investing_activities, data.total_investing], ["Financing Activities", data.financing_activities, data.total_financing]].forEach(([label, list, total]) => {
             const rows = (list || []).map((item) => ({ cells: [item.code, item.description, item.amount], isTotal: !!item.is_subtotal }));
             rows.push({ cells: ["", "Total " + label, total], isTotal: true });
-            wrap.appendChild(el("h3", "", label));
-            wrap.appendChild(buildTable(["Code", "Line", "Amount (" + currency + ")"], [2], rows));
+            const subHeading = el("h3", "", label);
+            subHeading.id = nextHeadingId("table-heading");
+            wrap.appendChild(subHeading);
+            wrap.appendChild(buildTable(["Code", "Line", "Amount (" + currency + ")"], [2], rows, { labelledBy: subHeading.id }));
           });
           return wrap;
         }
@@ -446,11 +559,13 @@
 
         const sectionNodes = cfg.sections.map((sc) => {
           const block = el("section", "report-block");
-          block.appendChild(el("h2", "", sc.heading || sc.report_type));
+          const heading = el("h2", "", sc.heading || sc.report_type);
+          heading.id = nextHeadingId("section-heading");
+          block.appendChild(heading);
           const body = el("div");
           body.appendChild(stateBox("", "Loading from Tehtu Accounts...", sc.period_label || ""));
           block.appendChild(body);
-          return { sc, block, body, key: null, unsub: null, gen: 0 };
+          return { sc, block, body, headingId: heading.id, key: null, unsub: null, gen: 0 };
         });
 
         const footer = el("footer");
@@ -524,7 +639,7 @@
                 return;
               }
               fetchedEl.textContent = "Live data fetched: " + new Date().toISOString();
-              s.body.replaceChildren(renderReportPayload(s.sc, payload, currency, resolved));
+              s.body.replaceChildren(renderReportPayload(s.sc, payload, currency, resolved, s.headingId));
             }, () => accessConfirmed && s.gen === gen).then((unsub) => {
               if (!accessConfirmed || s.gen !== gen) {
                 if (typeof unsub === "function") {

@@ -143,6 +143,56 @@
       border-collapse: collapse;
       font-size: 13px;
     }
+    .table-scroll-wrap {
+      position: relative;
+    }
+    .table-scroll-wrap.is-scrollable {
+      border: 1px solid rgba(15, 118, 110, 0.22);
+      border-radius: 8px;
+    }
+    .table-scroll-wrap::before,
+    .table-scroll-wrap::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 28px;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.15s ease;
+      z-index: 1;
+    }
+    .table-scroll-wrap::before {
+      left: 0;
+      border-radius: 7px 0 0 7px;
+      background: linear-gradient(to right, var(--surface) 0%, rgba(255, 255, 255, 0.78) 55%, rgba(255, 255, 255, 0) 100%);
+    }
+    .table-scroll-wrap::after {
+      right: 0;
+      border-radius: 0 7px 7px 0;
+      background: linear-gradient(to left, var(--surface) 0%, rgba(255, 255, 255, 0.78) 55%, rgba(255, 255, 255, 0) 100%);
+    }
+    .table-scroll-wrap.can-scroll-left::before { opacity: 1; }
+    .table-scroll-wrap.can-scroll-right::after { opacity: 1; }
+    .table-scroll {
+      overflow-x: auto;
+      max-width: 100%;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: thin;
+      scrollbar-color: #cbd5e1 #f1f5f9;
+    }
+    .table-scroll-wrap.is-scrollable .table-scroll {
+      border-radius: 7px;
+    }
+    .table-scroll::-webkit-scrollbar { height: 6px; }
+    .table-scroll::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 9999px; }
+    .table-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    .table-scroll::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    .table-scroll:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+      border-radius: 8px;
+    }
     th, td {
       padding: 8px 10px;
       border-bottom: 1px solid var(--border);
@@ -177,10 +227,24 @@
       flex-wrap: wrap;
       gap: 8px;
     }
+    @media (max-width: 600px) {
+      body { padding: 8px; }
+      header { padding: 18px 14px 16px; }
+      .kpis { padding: 14px; }
+      .notice { margin: 12px 14px 0; }
+      .toolbar { padding: 14px 14px 8px; }
+      .search { width: 100%; }
+      section { padding: 12px 14px 18px; }
+      footer { padding: 12px 14px; }
+    }
     @media print {
       body { background: #fff; padding: 0; }
       .shell { border: none; box-shadow: none; }
       .actions, .toolbar { display: none; }
+      .table-scroll { overflow: visible; }
+      .table-scroll-wrap { border: none; }
+      .table-scroll-wrap::before,
+      .table-scroll-wrap::after { display: none; }
     }
   </style>
 </head>
@@ -266,6 +330,37 @@
       return node;
     }
 
+    let scrollObservers = [];
+    let resizeCleanups = [];
+
+    function clearScrollCues() {
+      scrollObservers.forEach(function (ro) { ro.disconnect(); });
+      scrollObservers = [];
+      resizeCleanups.forEach(function (fn) { fn(); });
+      resizeCleanups = [];
+    }
+
+    function attachScrollCue(wrap, scroll) {
+      function update() {
+        const maxScroll = scroll.scrollWidth - scroll.clientWidth;
+        const isScrollable = maxScroll > 1;
+        wrap.classList.toggle("is-scrollable", isScrollable);
+        wrap.classList.toggle("can-scroll-left", isScrollable && scroll.scrollLeft > 1);
+        wrap.classList.toggle("can-scroll-right", isScrollable && scroll.scrollLeft < maxScroll - 1);
+      }
+      scroll.addEventListener("scroll", update, { passive: true });
+      if (typeof ResizeObserver === "function") {
+        const ro = new ResizeObserver(update);
+        ro.observe(scroll);
+        if (scroll.firstElementChild) ro.observe(scroll.firstElementChild);
+        scrollObservers.push(ro);
+      } else {
+        window.addEventListener("resize", update, { passive: true });
+        resizeCleanups.push(function () { window.removeEventListener("resize", update); });
+      }
+      requestAnimationFrame(update);
+    }
+
     function render(query) {
       const q = (query || "").trim().toLowerCase();
       document.getElementById("company-name").textContent = REPORT_DATA.company;
@@ -290,11 +385,12 @@
         noticesEl.appendChild(el("div", "notice", msg));
       });
 
+      clearScrollCues();
       const sectionsEl = document.getElementById("sections");
       sectionsEl.innerHTML = "";
       let visibleRows = 0;
 
-      (REPORT_DATA.sections || []).forEach(function (sec) {
+      (REPORT_DATA.sections || []).forEach(function (sec, secIdx) {
         const numeric = new Set(sec.numericColumns || []);
         const matched = (sec.rows || []).filter(function (row) {
           if (!q || row.isTotal) return true;
@@ -304,13 +400,21 @@
         });
 
         const sectionNode = el("section");
-        if (sec.title) sectionNode.appendChild(el("h2", "", sec.title));
+        let headingId = "";
+        if (sec.title) {
+          headingId = "section-heading-" + secIdx;
+          const h2 = el("h2", "", sec.title);
+          h2.id = headingId;
+          sectionNode.appendChild(h2);
+        }
 
         const table = el("table");
         const thead = el("thead");
         const headRow = el("tr");
         (sec.columns || []).forEach(function (col, idx) {
-          headRow.appendChild(el("th", numeric.has(idx) ? "num" : "", col));
+          const th = el("th", numeric.has(idx) ? "num" : "", col);
+          th.setAttribute("scope", "col");
+          headRow.appendChild(th);
         });
         thead.appendChild(headRow);
         table.appendChild(thead);
@@ -326,8 +430,21 @@
           tbody.appendChild(tr);
         });
         table.appendChild(tbody);
-        sectionNode.appendChild(table);
+
+        const scrollWrap = el("div", "table-scroll-wrap");
+        const scroll = el("div", "table-scroll");
+        scroll.setAttribute("role", "region");
+        scroll.setAttribute("tabindex", "0");
+        if (headingId) {
+          scroll.setAttribute("aria-labelledby", headingId);
+        } else {
+          scroll.setAttribute("aria-label", (REPORT_DATA.reportTitle || "Report") + " table");
+        }
+        scroll.appendChild(table);
+        scrollWrap.appendChild(scroll);
+        sectionNode.appendChild(scrollWrap);
         sectionsEl.appendChild(sectionNode);
+        attachScrollCue(scrollWrap, scroll);
       });
 
       document.getElementById("row-count").textContent =
