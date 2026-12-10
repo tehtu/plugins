@@ -19,26 +19,19 @@ In Claude Code (2.1.275 or later):
 /plugin install tehtu-accounts --marketplace tehtu/plugins
 ```
 
-Or from your shell:
+See [SETUP.md](./SETUP.md) and the
+[Claude, Codex & Antigravity guide](https://docs.tehtu.com/CLAUDE_GUIDE) for
+step-by-step installation and sign-in instructions for:
 
-```sh
-claude plugin marketplace add tehtu/plugins
-claude plugin install tehtu-accounts@tehtu
-```
-
-In OpenAI Codex CLI:
-
-```sh
-codex plugin marketplace add tehtu/plugins
-codex plugin add tehtu-accounts@tehtu
-codex mcp login tehtu-accounts
-```
-
-In Google Antigravity (AGY), follow the
-[Google Antigravity setup guide](https://docs.tehtu.com/CLAUDE_GUIDE#google-antigravity)
-to install this plugin from `tehtu/plugins`, then open
-**Settings → Customizations → Installed MCP Servers** and click **Authenticate**
-next to `tehtu` to sign in with Tehtu via browser OAuth.
+- **Claude Desktop / Cowork:** install from the Anthropic Plugin Directory or
+  add the `tehtu/plugins` marketplace in Claude.
+- **OpenAI Codex CLI:** add the `tehtu/plugins` marketplace and authenticate
+  the `tehtu-accounts` MCP connector via browser OAuth.
+- **Google Antigravity (AGY):** follow the
+  [Google Antigravity setup guide](https://docs.tehtu.com/CLAUDE_GUIDE#google-antigravity)
+  to add this plugin from `tehtu/plugins`, then open
+  **Settings → Customizations → Installed MCP Servers** and click
+  **Authenticate** next to `tehtu` to sign in with Tehtu via browser OAuth.
 
 ## Readiness
 
@@ -53,12 +46,12 @@ Accounts and holds the copyright in `LICENSE`.
 
 ## Contents
 
-- `.claude-plugin/plugin.json`: Claude manifest, version `0.5.1`, display name
+- `.claude-plugin/plugin.json`: Claude manifest, version `0.5.2`, display name
   `Tehtu Accounts`, licence `LicenseRef-Tehtu-Proprietary` (an SPDX reference
   to the proprietary notice in `LICENSE`).
-- `.codex-plugin/plugin.json`: Codex manifest, version `0.5.1`, pointing to
+- `.codex-plugin/plugin.json`: Codex manifest, version `0.5.2`, pointing to
   `./skills/` and `./.mcp.json` under the same proprietary licence.
-- `.antigravity-plugin/plugin.json`: Google Antigravity manifest, version `0.5.1`,
+- `.antigravity-plugin/plugin.json`: Google Antigravity manifest, version `0.5.2`,
   paired with `mcp_config.json`.
 - `.mcp.json` and `mcp_config.json`: remote Streamable HTTP MCP connection at
   `https://tehtu.app/mcp` (for Claude/Codex and Antigravity respectively).
@@ -68,8 +61,8 @@ Accounts and holds the copyright in `LICENSE`.
   live/snapshot reporting, KMD submit_mode ordering, supplier VAT mismatches,
   bank matching approval, and PII-scrubbed feedback submission.
 - `LICENSE`: the all-rights-reserved notice of OÜ HMB tech. Tehtu Accounts is
-  proprietary software; the notice lets people install and run the unmodified
-  plugin only to use the Tehtu Accounts service under its
+  proprietary software; the notice lets people install and use the unmodified
+  plugin only with the Tehtu Accounts service under its
   [Terms of service](https://tehtu.com/terms).
 
 ### Skills
@@ -93,17 +86,11 @@ service.
 
 ## Local validation and testing
 
-```sh
-claude --version
-claude plugin validate --strict .
-claude plugin validate --strict --profile directory .
-claude --plugin-dir .
-```
-
 Both strict local validation and the directory profile passed with zero errors
-and zero advice on the 0.5.1 bundle (`claude` CLI 2.1.339), marketplace
-discovery and install passed on `codex-cli` 0.174.0, and `agy plugin validate`
-passed with zero errors on `agy` 1.5.25.
+and zero advice on the 0.5.2 bundle (`claude` CLI 2.1.339), marketplace
+discovery and setup passed on `codex-cli` 0.174.0, and `agy plugin validate`
+passed with zero errors on `agy` 1.5.25. See [SETUP.md](./SETUP.md) for local
+testing details.
 
 ## Official references
 
