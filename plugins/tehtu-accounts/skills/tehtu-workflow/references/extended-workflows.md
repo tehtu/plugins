@@ -166,7 +166,11 @@ sentence).
   assets, or tax history). Run `migration_validate` and `migration_plan` before any write
   (both are read-only and write nothing), confirm the exact bundle and counts with the user,
   and call `migration_execute` with `confirmed: true` (always confirmed, never
-  automatic). Historical `invoices` import subledger records only (no GL journal entries);
+  automatic). When the active `migration_execute` schema accepts `idempotency_key`,
+  choose one unique `idempotency_key` per approved migration bundle, show it with
+  the proposal, and retain it so an exact retry of that unchanged bundle replays
+  safely without duplicating records (existing connections without `idempotency_key`
+  continue to work unchanged). Historical `invoices` import subledger records only (no GL journal entries);
   `vat_treatment` distinguishes only `STANDARD` and `REVERSE_CHARGE`, so importing zero-tax or
   SmartAccounts `VABA` lines with `vat_rate=0` preserves the zero VAT amount and totals but does
   not preserve a separate exempt vs zero-rated KMD classification (flag zero-tax source codes for
@@ -194,9 +198,22 @@ sentence).
   their balances directly in the date-filtered trial balance. When reconciling SmartAccounts cutoff
   reports, compare at the exact cutover date (excluding future-dated invoices) and sum per-customer
   subtotals in `nouded` CSV exports (which omit a grand-total row).
-  On step failure, reuse the returned run `id` via
-  `resume_from_run_id` rather than starting a new run. Inspect prior runs and
-  post-run reconciliation checks with `migration_list_runs` and
+  On step failure, reuse the returned run `id` via `resume_from_run_id` rather
+  than starting a new run (after explicit user confirmation). On a timeout, lost
+  response, or unknown `migration_execute` outcome, stop immediately and never
+  retry automatically: call `migration_list_runs` first (and `migration_run_status`
+  for any matching run) to determine whether a run was created. If a run is still
+  in progress, wait and recheck `migration_run_status` rather than issuing another
+  write; if it already completed, report that run and its reconciliation status;
+  if it failed partway through, resume with `resume_from_run_id` after explicit
+  user approval; if no run exists and the user confirms retrying the exact
+  unchanged bundle, reuse the **exact same `idempotency_key` and payload** (when
+  supported by the active schema) and never invent a new key to bypass an unknown
+  outcome. On `IDEMPOTENCY_KEY_REUSED` (for example after editing a CSV or bundle
+  row), do not silently swap keys: inspect `migration_list_runs` and
+  `migration_run_status` and ask the user whether to resume via
+  `resume_from_run_id` or confirm the modified bundle with a fresh key. Inspect
+  prior runs and post-run reconciliation checks with `migration_list_runs` and
   `migration_run_status`. Report a completed migration only when the run
   finished cleanly and `reconciliation.checks_passed` is true. If any
   migration step, validation check, or reconciliation check hits an unexpected

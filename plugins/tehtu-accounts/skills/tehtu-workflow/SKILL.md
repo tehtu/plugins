@@ -330,5 +330,20 @@ Stop the write workflow and inspect existing records first.
   to inspect the payment in Tehtu first. For a justified retry of the same
   approved payment, reuse the **exact same `idempotency_key` and payload**;
   never invent a new key to bypass an error.
+- **`migration_execute`:** on a timeout, lost response, or unknown outcome,
+  stop immediately and never retry automatically (`migration_execute` always
+  requires explicit user confirmation). Inspect existing runs first with
+  `migration_list_runs` and `migration_run_status` to check whether a run was
+  created, is still in flight, failed partway through, or already completed.
+  Wait and recheck `migration_run_status` if a run is still in progress; report
+  the existing run if it completed; resume a partial or failed run with
+  `resume_from_run_id` after explicit user confirmation; or, if no run was
+  recorded and the user confirms retrying the exact unchanged bundle, reuse the
+  **exact same `idempotency_key` and payload** (when `idempotency_key` is
+  supported by the active schema). Never invent a new `idempotency_key` to
+  bypass an unknown outcome or error; on `IDEMPOTENCY_KEY_REUSED`, stop,
+  reconcile via `migration_list_runs` and `migration_run_status`, and ask the
+  user whether to resume via `resume_from_run_id` or confirm a modified bundle
+  with a fresh key.
 - On authorization failures, explain what reconnection or permission change is
   needed; never bypass company access, period locks, or accounting guards.

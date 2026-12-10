@@ -75,9 +75,10 @@ Accounts and holds the copyright in `LICENSE`.
   `https://tehtu.app/mcp` (for Claude/Codex and Antigravity respectively).
 - `SETUP.md`: setup walkthrough, single-connection guidance, available `/`
   commands, and live/snapshot Artifact notes.
-- `evals/`: six `claude plugin eval` cases covering onboarding terms checks,
+- `evals/`: seven `claude plugin eval` cases covering onboarding terms checks,
   live/snapshot reporting, KMD submit_mode ordering, supplier VAT mismatches,
-  bank matching approval, and PII-scrubbed feedback submission.
+  bank matching approval, PII-scrubbed feedback submission, and migration
+  timeout recovery.
 - `LICENSE`: the all-rights-reserved notice of OÜ HMB tech. Tehtu Accounts is
   proprietary software; the notice lets people install and run the unmodified
   plugin only to use the Tehtu Accounts service under its
