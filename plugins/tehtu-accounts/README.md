@@ -7,7 +7,7 @@
 # Tehtu Accounts plugin (Claude, Codex & Google Antigravity)
 
 This triple-platform plugin bundle for Claude, OpenAI Codex, and Google
-Antigravity provides nine focused Tehtu bookkeeping skills (plus on-demand
+Antigravity provides ten focused Tehtu bookkeeping skills (plus on-demand
 references, live and snapshot report Artifact templates, and an eval suite) and
 one remote MCP connection at `https://tehtu.app/mcp`. Tools and their schemas
 are discovered from MCP; the bundle contains no tool definitions or credentials.
@@ -75,9 +75,11 @@ Accounts and holds the copyright in `LICENSE`.
   `https://tehtu.app/mcp` (for Claude/Codex and Antigravity respectively).
 - `SETUP.md`: setup walkthrough, single-connection guidance, available `/`
   commands, and live/snapshot Artifact notes.
-- `evals/`: six `claude plugin eval` cases covering onboarding terms checks,
+- `evals/`: nine `claude plugin eval` cases covering onboarding terms checks,
   live/snapshot reporting, KMD submit_mode ordering, supplier VAT mismatches,
-  bank matching approval, and PII-scrubbed feedback submission.
+  bank matching approval, PII-scrubbed feedback submission, migration
+  confirmation/planning, migration resume/reconciliation, and `report_trace`
+  verification.
 - `LICENSE`: the all-rights-reserved notice of OÜ HMB tech. Tehtu Accounts is
   proprietary software; the notice lets people install and run the unmodified
   plugin only to use the Tehtu Accounts service under its
@@ -93,7 +95,8 @@ Accounts and holds the copyright in `LICENSE`.
 | `skills/create-reports/SKILL.md` (+ `references/live-artifact.md`, `references/scheduled-updates.md`, `assets/live-report.html`, `assets/report-snapshot.html`) | Model or `/tehtu-accounts:create-reports` | Financial statements (`trial_balance`, `balance_sheet`, `income_statement`, `cash_flow`), account balances, overdue receivables, `report_trace` provenance drills, live and snapshot HTML Artifacts, chat tables, local files, and optional scheduled refreshes. |
 | `skills/bank-matching/SKILL.md` | Model or `/tehtu-accounts:bank-matching` | Unmatched bank rows (`banking`), payment and journal-line matching (`bank_matching`), recording payments from EUR bank rows (`bank_payments`), reconciliation status reads, and Tehtu hand-offs. |
 | `skills/kmd-filing/SKILL.md` | Model or `/tehtu-accounts:kmd-filing` | Estonian KMD readiness, preview, status, e-MTA access right guide, conditional 2FA assistant KMD send (`filing_send`), and TSD hand-off. |
-| `skills/tehtu-workflow/SKILL.md` | Model or `/tehtu-accounts:tehtu-workflow` | Core bookkeeping workflow: confirmation modes, company/ID resolution, draft invoices, Business Register lookup and contacts, completed payments, invoice/offer email sending, offers, expense document drafts, invoice actions, recurring templates, credit notes, document review, purchase orders, products/assets/expense reports, SmartAccounts migration, and uncertain-write recovery. |
+| `skills/migrate/SKILL.md` | Model or `/tehtu-accounts:migrate` | Platform-independent bookkeeping migration: `migration_presets`, `migration_validate`, `migration_plan`, always-confirmed `migration_execute`, `resume_from_run_id` and `MIGRATION_STEP_FILE_CHANGED` recovery, post-run reconciliation checks, and `report_trace` verification. |
+| `skills/tehtu-workflow/SKILL.md` | Model or `/tehtu-accounts:tehtu-workflow` | Core bookkeeping workflow: confirmation modes, company/ID resolution, draft invoices, Business Register lookup and contacts, completed payments, invoice/offer email sending, offers, expense document drafts, invoice actions, recurring templates, credit notes, document review, purchase orders, products/assets/expense reports, and uncertain-write recovery. |
 | `skills/tehtu-invoice-vat-mismatch/SKILL.md` | Model or `/tehtu-accounts:tehtu-invoice-vat-mismatch` | Supplier invoice VAT rounding differences (up to 0.50 EUR) using server-derived rounding rows and owner disclosure (`expenses` group). |
 | `skills/tehtu-feedback/SKILL.md` | Model or `/tehtu-accounts:tehtu-feedback` | PII-scrubbed, user-approved connector feedback submission via `feedback_send` (`feedback` group). |
 
