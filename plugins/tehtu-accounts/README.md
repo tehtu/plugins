@@ -8,7 +8,7 @@ Tools and their schemas are discovered from MCP; the bundle contains no tool
 definitions or credentials.
 
 - **Tehtu Accounts:** [tehtu.com](https://tehtu.com) · [Sign up / Sign in](https://tehtu.app/login?register=1) · [Marketplace repository](https://github.com/tehtu/plugins)
-- **Setup and guides:** [SETUP.md](./SETUP.md) · [Claude & Codex guide](https://docs.tehtu.com/CLAUDE_GUIDE) ([Estonian](https://docs.tehtu.com/et/CLAUDE_GUIDE)) · [Getting started](https://docs.tehtu.com/GETTING_STARTED) ([Estonian](https://docs.tehtu.com/et/GETTING_STARTED))
+- **Setup and guides:** [SETUP.md](./SETUP.md) · [AI agent connector guide](https://docs.tehtu.com/AGENT_GUIDE) ([Estonian](https://docs.tehtu.com/et/AGENT_GUIDE)) · [Getting started](https://docs.tehtu.com/GETTING_STARTED) ([Estonian](https://docs.tehtu.com/et/GETTING_STARTED))
 - **Tools and automation:** [MCP tools reference](https://docs.tehtu.com/MCP_TOOLS) ([Estonian](https://docs.tehtu.com/et/MCP_TOOLS)) · [Accounting recipes](https://docs.tehtu.com/RECIPES) ([Estonian](https://docs.tehtu.com/et/RECIPES)) · [Tehtu CLI](https://docs.tehtu.com/CLI_INSTALL) · [Accounts API](https://docs.tehtu.com/ACCOUNTS_API)
 - **Support and legal:** [FAQ](https://docs.tehtu.com/FAQ) (`support@tehtu.app`) · [Privacy Policy](https://tehtu.com/privacy) · [Terms of Service](https://tehtu.com/terms)
 
@@ -21,7 +21,7 @@ In Claude Code (2.1.275 or later):
 ```
 
 See [SETUP.md](./SETUP.md) and the
-[Claude, Codex & Antigravity guide](https://docs.tehtu.com/CLAUDE_GUIDE) for
+[AI agent connector guide](https://docs.tehtu.com/AGENT_GUIDE) for
 step-by-step installation and sign-in instructions for:
 
 - **Claude Desktop / Cowork:** install from the Anthropic Plugin Directory or
@@ -29,7 +29,7 @@ step-by-step installation and sign-in instructions for:
 - **OpenAI Codex CLI:** add the `tehtu/plugins` marketplace and authenticate
   the `tehtu-accounts` MCP connector via browser OAuth.
 - **Google Antigravity (AGY):** follow the
-  [Google Antigravity setup guide](https://docs.tehtu.com/CLAUDE_GUIDE#google-antigravity)
+  [Google Antigravity setup guide](https://docs.tehtu.com/AGENT_GUIDE#google-antigravity)
   to add this plugin from `tehtu/plugins`, then open
   **Settings → Customizations → Installed MCP Servers** and click
   **Authenticate** next to `tehtu` to sign in with Tehtu via browser OAuth.
