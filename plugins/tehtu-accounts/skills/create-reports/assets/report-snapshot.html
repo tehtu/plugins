@@ -9,6 +9,9 @@
       --bg: #f8f9fb;
       --surface: #ffffff;
       --border: #e2e8f0;
+      --control-border: #64748b;
+      --control-border-hover: #475569;
+      --focus-ring: #0f766e;
       --text: #0f172a;
       --muted: #475569;
       --accent: #0f766e;
@@ -71,7 +74,7 @@
       align-items: center;
     }
     button {
-      border: 1px solid var(--border);
+      border: 1px solid var(--control-border);
       background: var(--surface);
       color: var(--text);
       padding: 7px 12px;
@@ -79,7 +82,15 @@
       font-size: 13px;
       cursor: pointer;
     }
-    button:hover { background: var(--bg); }
+    button:hover {
+      background: var(--bg);
+      border-color: var(--control-border-hover);
+    }
+    button:focus-visible,
+    .search:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
     .kpis {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
@@ -124,13 +135,31 @@
       flex-wrap: wrap;
       align-items: center;
     }
+    .filter-control {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      max-width: 100%;
+    }
+    .search-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      white-space: nowrap;
+    }
     .search {
       width: 260px;
       max-width: 100%;
       padding: 7px 10px;
-      border: 1px solid var(--border);
+      border: 1px solid var(--control-border);
+      background: var(--surface);
+      color: var(--text);
       border-radius: 8px;
       font-size: 13px;
+    }
+    .search:hover {
+      border-color: var(--control-border-hover);
     }
     section {
       padding: 12px 28px 20px;
@@ -202,7 +231,10 @@
       <dl class="kpis" id="kpis"></dl>
       <div id="notices"></div>
       <div class="toolbar">
-        <input id="filter" class="search" type="search" placeholder="Filter account or line..." aria-label="Filter report lines">
+        <div class="filter-control">
+          <label for="filter" class="search-label">Filter lines</label>
+          <input id="filter" class="search" type="search" placeholder="e.g. 4000 or Sales">
+        </div>
         <div class="meta" id="row-count"></div>
       </div>
       <div id="sections"></div>
