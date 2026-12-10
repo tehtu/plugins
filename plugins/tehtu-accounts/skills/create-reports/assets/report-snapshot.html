@@ -266,8 +266,10 @@
       return node;
     }
 
-    function render(query) {
-      const q = (query || "").trim().toLowerCase();
+    const filterableRows = [];
+    let rowCountEl = null;
+
+    function mountReport() {
       document.getElementById("company-name").textContent = REPORT_DATA.company;
       document.getElementById("report-title").textContent = REPORT_DATA.reportTitle;
       document.getElementById("report-meta").textContent =
@@ -292,17 +294,10 @@
 
       const sectionsEl = document.getElementById("sections");
       sectionsEl.innerHTML = "";
-      let visibleRows = 0;
+      filterableRows.length = 0;
 
       (REPORT_DATA.sections || []).forEach(function (sec) {
         const numeric = new Set(sec.numericColumns || []);
-        const matched = (sec.rows || []).filter(function (row) {
-          if (!q || row.isTotal) return true;
-          return (row.cells || []).some(function (cell) {
-            return String(cell).toLowerCase().includes(q);
-          });
-        });
-
         const sectionNode = el("section");
         if (sec.title) sectionNode.appendChild(el("h2", "", sec.title));
 
@@ -316,28 +311,59 @@
         table.appendChild(thead);
 
         const tbody = el("tbody");
-        matched.forEach(function (row) {
-          if (!row.isTotal) visibleRows += 1;
+        (sec.rows || []).forEach(function (row) {
           const tr = el("tr", row.isTotal ? "total" : "");
-          (row.cells || []).forEach(function (cell, idx) {
+          const cells = row.cells || [];
+          cells.forEach(function (cell, idx) {
             const cls = numeric.has(idx) ? "num" : "";
             tr.appendChild(el("td", cls, cell));
           });
           tbody.appendChild(tr);
+
+          if (!row.isTotal) {
+            filterableRows.push({
+              tr: tr,
+              searchCells: cells.map(function (cell) {
+                return String(cell).toLowerCase();
+              }),
+              hidden: false
+            });
+          }
         });
         table.appendChild(tbody);
         sectionNode.appendChild(table);
         sectionsEl.appendChild(sectionNode);
       });
 
-      document.getElementById("row-count").textContent =
+      rowCountEl = document.getElementById("row-count");
+      applyFilter("");
+    }
+
+    function applyFilter(query) {
+      const q = (query || "").trim().toLowerCase();
+      let visibleRows = 0;
+
+      for (let i = 0; i < filterableRows.length; i += 1) {
+        const entry = filterableRows[i];
+        const matched = !q || entry.searchCells.some(function (cell) {
+          return cell.includes(q);
+        });
+        const shouldHide = !matched;
+        if (entry.hidden !== shouldHide) {
+          entry.tr.hidden = shouldHide;
+          entry.hidden = shouldHide;
+        }
+        if (matched) visibleRows += 1;
+      }
+
+      rowCountEl.textContent =
         visibleRows + (visibleRows === 1 ? " line shown" : " lines shown");
     }
 
     document.getElementById("filter").addEventListener("input", function (e) {
-      render(e.target.value);
+      applyFilter(e.target.value);
     });
-    render("");
+    mountReport();
   </script>
 </body>
 </html>
