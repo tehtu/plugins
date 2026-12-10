@@ -97,15 +97,15 @@
       background: #fcfcfd;
     }
     .kpi-label { font-size: 12px; color: var(--muted); }
-    .kpi-value { font-size: 18px; font-weight: 700; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+    .kpi-value { margin: 0; font-size: 18px; font-weight: 700; font-family: var(--mono); font-variant-numeric: tabular-nums; }
     section.report-block { padding: 18px 28px 22px; border-bottom: 1px solid var(--border); }
     h2 { font-size: 16px; margin: 0 0 4px; }
     h3 { font-size: 13px; color: var(--muted); margin: 14px 0 6px; text-transform: uppercase; letter-spacing: 0.03em; }
     table { width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 12px; }
     th, td { padding: 7px 10px; border-bottom: 1px solid var(--border); text-align: left; }
-    th { font-size: 12px; font-weight: 600; color: var(--muted); background: var(--bg); }
+    thead th { font-size: 12px; font-weight: 600; color: var(--muted); background: var(--bg); }
     th.num, td.num { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
-    tr.total td { font-weight: 700; background: var(--accent-soft); border-top: 2px solid var(--border); }
+    tr.total th, tr.total td { font-weight: 700; background: var(--accent-soft); border-top: 2px solid var(--border); }
     footer {
       padding: 14px 28px;
       font-size: 12px;
@@ -124,7 +124,9 @@
 </head>
 <body>
   <div class="shell" id="app" aria-live="polite">
-    <div class="state">Loading live Tehtu Accounts report...</div>
+    <main>
+      <div class="state">Loading live Tehtu Accounts report...</div>
+    </main>
   </div>
 
   <!--
@@ -180,6 +182,12 @@
         if (message) box.appendChild(el("div", "", message));
         if (code) box.appendChild(el("div", "state-code", "Code: " + code));
         return box;
+      }
+
+      function renderFatal(title, message, code) {
+        const main = el("main");
+        main.appendChild(stateBox("error", title, message, code));
+        document.getElementById("app").replaceChildren(main);
       }
 
       // Parse JSON while preserving exact decimal digits of numeric values as strings
@@ -304,18 +312,48 @@
         }
       }
 
-      function buildTable(columns, numericIdx, rows) {
+      function findTotalLabelIdx(cells, numeric) {
+        let lastNonEmpty = -1;
+        let firstNonNum = -1;
+        cells.forEach((cell, idx) => {
+          if (!numeric.has(idx)) {
+            if (firstNonNum === -1) firstNonNum = idx;
+            if (String(cell === undefined || cell === null ? "" : cell).trim() !== "") {
+              lastNonEmpty = idx;
+            }
+          }
+        });
+        if (lastNonEmpty !== -1) return lastNonEmpty;
+        return firstNonNum !== -1 ? firstNonNum : 0;
+      }
+
+      function buildTable(columns, numericIdx, rows, labelledBy) {
         const numeric = new Set(numericIdx);
         const table = el("table");
+        if (labelledBy) table.setAttribute("aria-labelledby", labelledBy);
         const thead = el("thead");
         const hr = el("tr");
-        columns.forEach((c, i) => hr.appendChild(el("th", numeric.has(i) ? "num" : "", c)));
+        columns.forEach((c, i) => {
+          const th = el("th", numeric.has(i) ? "num" : "", c);
+          th.setAttribute("scope", "col");
+          hr.appendChild(th);
+        });
         thead.appendChild(hr);
         table.appendChild(thead);
         const tbody = el("tbody");
         rows.forEach((row) => {
           const tr = el("tr", row.isTotal ? "total" : "");
-          row.cells.forEach((cell, i) => tr.appendChild(el("td", numeric.has(i) ? "num" : "", cell)));
+          const labelIdx = row.isTotal ? findTotalLabelIdx(row.cells, numeric) : -1;
+          row.cells.forEach((cell, i) => {
+            const cls = numeric.has(i) ? "num" : "";
+            if (row.isTotal && i === labelIdx) {
+              const th = el("th", cls, cell);
+              th.setAttribute("scope", "row");
+              tr.appendChild(th);
+            } else {
+              tr.appendChild(el("td", cls, cell));
+            }
+          });
           tbody.appendChild(tr);
         });
         table.appendChild(tbody);
@@ -323,11 +361,11 @@
       }
 
       function renderKpis(items) {
-        const grid = el("div", "kpis");
+        const grid = el("dl", "kpis");
         items.forEach((item) => {
           const card = el("div", "kpi");
-          card.appendChild(el("div", "kpi-label", item.label));
-          card.appendChild(el("div", "kpi-value", item.value));
+          card.appendChild(el("dt", "kpi-label", item.label));
+          card.appendChild(el("dd", "kpi-value", item.value));
           grid.appendChild(card);
         });
         return grid;
@@ -337,7 +375,7 @@
         return String(v === undefined || v === null ? "0.00" : v) + " " + currency;
       }
 
-      function renderReportPayload(section, data, currency, resolved) {
+      function renderReportPayload(section, data, currency, resolved, sectionIdx, headingId) {
         const wrap = el("div");
         const basis = resolved.as_of_date ? ("As of " + resolved.as_of_date) : (resolved.start_date + " to " + resolved.end_date);
         wrap.appendChild(el("div", "meta", (section.period_label ? section.period_label + " (" + basis + ")" : basis)));
@@ -350,12 +388,16 @@
           ]));
           const rev = (data.revenue || []).map((a) => ({ cells: [a.account_code, a.account_name, a.net_balance], isTotal: false }));
           rev.push({ cells: ["", "Total Revenue", data.total_revenue], isTotal: true });
-          wrap.appendChild(el("h3", "", "Revenue"));
-          wrap.appendChild(buildTable(["Code", "Account", "Amount (" + currency + ")"], [2], rev));
+          const revHeading = el("h3", "", "Revenue");
+          revHeading.id = "section-" + sectionIdx + "-heading-0";
+          wrap.appendChild(revHeading);
+          wrap.appendChild(buildTable(["Code", "Account", "Amount (" + currency + ")"], [2], rev, revHeading.id));
           const exp = (data.expenses || []).map((a) => ({ cells: [a.account_code, a.account_name, a.net_balance], isTotal: false }));
           exp.push({ cells: ["", "Total Expenses", data.total_expenses], isTotal: true });
-          wrap.appendChild(el("h3", "", "Expenses"));
-          wrap.appendChild(buildTable(["Code", "Account", "Amount (" + currency + ")"], [2], exp));
+          const expHeading = el("h3", "", "Expenses");
+          expHeading.id = "section-" + sectionIdx + "-heading-1";
+          wrap.appendChild(expHeading);
+          wrap.appendChild(buildTable(["Code", "Account", "Amount (" + currency + ")"], [2], exp, expHeading.id));
           return wrap;
         }
 
@@ -366,11 +408,13 @@
             { label: "Total Equity", value: fmtAmt(data.total_equity, currency) },
             { label: "Retained Earnings", value: fmtAmt(data.retained_earnings, currency) }
           ]));
-          [["Assets", data.assets, data.total_assets], ["Liabilities", data.liabilities, data.total_liabilities], ["Equity", data.equity, data.total_equity]].forEach(([label, list, total]) => {
+          [["Assets", data.assets, data.total_assets], ["Liabilities", data.liabilities, data.total_liabilities], ["Equity", data.equity, data.total_equity]].forEach(([label, list, total], subIdx) => {
             const rows = (list || []).map((a) => ({ cells: [a.account_code, a.account_name, a.net_balance], isTotal: false }));
             rows.push({ cells: ["", "Total " + label, total], isTotal: true });
-            wrap.appendChild(el("h3", "", label));
-            wrap.appendChild(buildTable(["Code", "Account", "Balance (" + currency + ")"], [2], rows));
+            const subHeading = el("h3", "", label);
+            subHeading.id = "section-" + sectionIdx + "-heading-" + subIdx;
+            wrap.appendChild(subHeading);
+            wrap.appendChild(buildTable(["Code", "Account", "Balance (" + currency + ")"], [2], rows, subHeading.id));
           });
           return wrap;
         }
@@ -383,7 +427,7 @@
           ]));
           const rows = (data.accounts || []).map((a) => ({ cells: [a.account_code, a.account_name, a.debit_balance, a.credit_balance, a.net_balance], isTotal: false }));
           rows.push({ cells: ["", "Totals", data.total_debits, data.total_credits, ""], isTotal: true });
-          wrap.appendChild(buildTable(["Code", "Account", "Debit", "Credit", "Net"], [2, 3, 4], rows));
+          wrap.appendChild(buildTable(["Code", "Account", "Debit", "Credit", "Net"], [2, 3, 4], rows, headingId));
           return wrap;
         }
 
@@ -394,11 +438,13 @@
             { label: "Financing", value: fmtAmt(data.total_financing, currency) },
             { label: "Closing Cash", value: fmtAmt(data.closing_cash, currency) }
           ]));
-          [["Operating Activities", data.operating_activities, data.total_operating], ["Investing Activities", data.investing_activities, data.total_investing], ["Financing Activities", data.financing_activities, data.total_financing]].forEach(([label, list, total]) => {
+          [["Operating Activities", data.operating_activities, data.total_operating], ["Investing Activities", data.investing_activities, data.total_investing], ["Financing Activities", data.financing_activities, data.total_financing]].forEach(([label, list, total], subIdx) => {
             const rows = (list || []).map((item) => ({ cells: [item.code, item.description, item.amount], isTotal: !!item.is_subtotal }));
             rows.push({ cells: ["", "Total " + label, total], isTotal: true });
-            wrap.appendChild(el("h3", "", label));
-            wrap.appendChild(buildTable(["Code", "Line", "Amount (" + currency + ")"], [2], rows));
+            const subHeading = el("h3", "", label);
+            subHeading.id = "section-" + sectionIdx + "-heading-" + subIdx;
+            wrap.appendChild(subHeading);
+            wrap.appendChild(buildTable(["Code", "Line", "Amount (" + currency + ")"], [2], rows, subHeading.id));
           });
           return wrap;
         }
@@ -413,12 +459,12 @@
         try {
           cfg = JSON.parse(document.getElementById("live-report-config").textContent || "");
         } catch (err) {
-          app.replaceChildren(stateBox("error", "Invalid live report configuration", String(err.message || err), "config_unreadable"));
+          renderFatal("Invalid live report configuration", String(err.message || err), "config_unreadable");
           return;
         }
         const cfgErr = validateConfig(cfg);
         if (cfgErr) {
-          app.replaceChildren(stateBox("error", "Invalid live report configuration", cfgErr, "config_invalid"));
+          renderFatal("Invalid live report configuration", cfgErr, "config_invalid");
           return;
         }
 
@@ -444,21 +490,28 @@
         header.appendChild(left);
         header.appendChild(actions);
 
-        const sectionNodes = cfg.sections.map((sc) => {
+        const sectionNodes = cfg.sections.map((sc, idx) => {
           const block = el("section", "report-block");
-          block.appendChild(el("h2", "", sc.heading || sc.report_type));
+          const headingId = "section-heading-" + idx;
+          const h2 = el("h2", "", sc.heading || sc.report_type);
+          h2.id = headingId;
+          block.appendChild(h2);
+          block.setAttribute("aria-labelledby", headingId);
           const body = el("div");
           body.appendChild(stateBox("", "Loading from Tehtu Accounts...", sc.period_label || ""));
           block.appendChild(body);
-          return { sc, block, body, key: null, unsub: null, gen: 0 };
+          return { sc, idx, headingId, block, body, key: null, unsub: null, gen: 0 };
         });
+
+        const main = el("main");
+        sectionNodes.forEach((s) => main.appendChild(s.block));
+        (cfg.notes || []).forEach((n) => main.appendChild(stateBox("warn", "Note", n)));
 
         const footer = el("footer");
         footer.appendChild(el("span", "", "Live report fetched via the configured Tehtu Accounts connector."));
         footer.appendChild(el("span", "", "Currency: " + currency));
 
-        app.replaceChildren(header, ...sectionNodes.map((s) => s.block), footer);
-        (cfg.notes || []).forEach((n) => app.insertBefore(stateBox("warn", "Note", n), footer));
+        app.replaceChildren(header, main, footer);
 
         let mcp = null;
         try {
@@ -524,7 +577,7 @@
                 return;
               }
               fetchedEl.textContent = "Live data fetched: " + new Date().toISOString();
-              s.body.replaceChildren(renderReportPayload(s.sc, payload, currency, resolved));
+              s.body.replaceChildren(renderReportPayload(s.sc, payload, currency, resolved, s.idx, s.headingId));
             }, () => accessConfirmed && s.gen === gen).then((unsub) => {
               if (!accessConfirmed || s.gen !== gen) {
                 if (typeof unsub === "function") {
@@ -594,11 +647,11 @@
 
       if (document.readyState === "loading") {
         document.addEventListener("DOMContentLoaded", () => boot().catch((e) => {
-          document.getElementById("app").replaceChildren(stateBox("error", "Live report failed to start", String(e.message || e), "page_error"));
+          renderFatal("Live report failed to start", String(e.message || e), "page_error");
         }));
       } else {
         boot().catch((e) => {
-          document.getElementById("app").replaceChildren(stateBox("error", "Live report failed to start", String(e.message || e), "page_error"));
+          renderFatal("Live report failed to start", String(e.message || e), "page_error");
         });
       }
     })();
