@@ -37,7 +37,8 @@ Always run all three read-only steps before any write:
 1. **Inspect supported presets and file kinds (`migration_presets`):** check
    supported provider presets and connector-allowed bookkeeping file kinds:
    accounts, contacts, journals, sales/purchase invoices, e-invoices, payments,
-   bank transactions, quotes, orders, recurring invoices, and cost centers.
+   bank transactions, quotes, orders, recurring invoices, cost centers, and
+   cost allocations.
    - Use `prepare_opening_balances` / `post_opening_balances` (via `onboard`)
      for opening balances.
    - Use `prepare_bank_account` / `create_bank_account` (via `onboard`) for
@@ -105,13 +106,15 @@ It is never automatic, and it takes no idempotency key (it is non-idempotent).
      to see whether a run was recorded, is still in progress, failed partway
      through, or already completed.
   3. Choose the safe recovery path from the inspected state:
-     - **Still `running`:** wait and recheck `migration_run_status` rather than
-       issuing another write.
+     - **Still `running` (or any step still `RUNNING`):** wait and recheck
+       `migration_run_status` rather than issuing another write. Never resume a
+       run while it is still `running` or has a `RUNNING` step unless the
+       original execution is confirmed to have terminated in Tehtu.
      - **Already `succeeded`:** report that run and check
        `reconciliation.checks_passed`.
-     - **`partial`, `failed`, or a `RUNNING` step left by a lost request:**
-       resume with `resume_from_run_id` for the **same** `tenant_id` using the
-       exact original bundle after explicit user approval (`confirmed: true`).
+     - **Ended `partial` or `failed` (not `running`):** resume with
+       `resume_from_run_id` for the **same** `tenant_id` using the exact
+       original bundle after explicit user approval (`confirmed: true`).
      - **No matching run listed:** do **not** treat an absent entry in
        `migration_list_runs` as proof that the timed-out write cannot still be
        in flight or take effect. Recheck `migration_list_runs` and ask the user
