@@ -1,9 +1,3 @@
-<p>
-  <a href="https://tehtu.com">
-    <img src="assets/icon.png" alt="Tehtu Accounts" width="64" height="64">
-  </a>
-</p>
-
 # Tehtu Accounts plugin (Claude, Codex & Google Antigravity)
 
 This triple-platform plugin bundle for Claude, OpenAI Codex, and Google
@@ -40,14 +34,11 @@ codex plugin add tehtu-accounts@tehtu
 codex mcp login tehtu-accounts
 ```
 
-In Google Antigravity (AGY):
-
-```sh
-agy plugin install https://github.com/tehtu/plugins/tree/main/plugins/tehtu-accounts
-```
-
-Then open **Settings → Customizations → Installed MCP Servers** and click
-**Authenticate** next to `tehtu` to sign in with Tehtu via browser OAuth.
+In Google Antigravity (AGY), follow the
+[Google Antigravity setup guide](https://docs.tehtu.com/CLAUDE_GUIDE#google-antigravity)
+to install this plugin from `tehtu/plugins`, then open
+**Settings → Customizations → Installed MCP Servers** and click **Authenticate**
+next to `tehtu` to sign in with Tehtu via browser OAuth.
 
 ## Readiness
 
@@ -62,15 +53,13 @@ Accounts and holds the copyright in `LICENSE`.
 
 ## Contents
 
-- `.claude-plugin/plugin.json`: Claude manifest, version `0.5.0`, display name
+- `.claude-plugin/plugin.json`: Claude manifest, version `0.5.1`, display name
   `Tehtu Accounts`, licence `LicenseRef-Tehtu-Proprietary` (an SPDX reference
   to the proprietary notice in `LICENSE`).
-- `.codex-plugin/plugin.json`: Codex manifest, version `0.5.0`, pointing to
+- `.codex-plugin/plugin.json`: Codex manifest, version `0.5.1`, pointing to
   `./skills/` and `./.mcp.json` under the same proprietary licence.
-- `.antigravity-plugin/plugin.json`: Google Antigravity manifest, version `0.5.0`,
-  using `assets/icon.png` and paired with `mcp_config.json`.
-- `assets/icon.png`: the 512x512 Tehtu listing logo shared across Claude, Codex,
-  and Antigravity.
+- `.antigravity-plugin/plugin.json`: Google Antigravity manifest, version `0.5.1`,
+  paired with `mcp_config.json`.
 - `.mcp.json` and `mcp_config.json`: remote Streamable HTTP MCP connection at
   `https://tehtu.app/mcp` (for Claude/Codex and Antigravity respectively).
 - `SETUP.md`: setup walkthrough, single-connection guidance, available `/`
@@ -90,7 +79,7 @@ Accounts and holds the copyright in `LICENSE`.
 | `skills/configure/SKILL.md` | Slash command only (`/tehtu-accounts:configure`) | Standard host finish-setup entry point; delegates immediately to `onboard`. |
 | `skills/onboard/SKILL.md` (+ `references/vat-onboarding.md`) | Model or `/tehtu-accounts:onboard` | Guided company setup: `get_setup_status`, `create_company` (with `terms_accepted`), profile, VAT registration and grouped VAT onboarding, `sales_vat_default`, accounting defaults, ledger/bank/payment accounts, invoice settings and numbering, email hand-off, intake addresses and Gmail confirmation, opening balances, period lock and members hand-offs, employees, and one next-step suggestion. |
 | `skills/switch-company/SKILL.md` | Slash command only (`/tehtu-accounts:switch-company`) | Explicit company selector that clears prior `tenant_id`, entity IDs, previews, and approvals on switch. |
-| `skills/create-reports/SKILL.md` (+ `references/live-artifact.md`, `references/scheduled-updates.md`, `assets/live-report.html`, `assets/report-snapshot.html`) | Model or `/tehtu-accounts:create-reports` | Financial statements (`trial_balance`, `balance_sheet`, `income_statement`, `cash_flow`), account balances, overdue receivables, `report_trace` provenance drills, live and snapshot HTML Artifacts, chat tables, local files, and optional scheduled refreshes. |
+| `skills/create-reports/SKILL.md` (+ `references/live-artifact.md`, `references/scheduled-updates.md`, `references/live-report-template.md`, `references/report-snapshot-template.md`) | Model or `/tehtu-accounts:create-reports` | Financial statements (`trial_balance`, `balance_sheet`, `income_statement`, `cash_flow`), account balances, overdue receivables, `report_trace` provenance drills, live and snapshot HTML Artifacts, chat tables, local files, and optional scheduled refreshes. |
 | `skills/bank-matching/SKILL.md` | Model or `/tehtu-accounts:bank-matching` | Unmatched bank rows (`banking`), payment and journal-line matching (`bank_matching`), recording payments from EUR bank rows (`bank_payments`), reconciliation status reads, and Tehtu hand-offs. |
 | `skills/kmd-filing/SKILL.md` | Model or `/tehtu-accounts:kmd-filing` | Estonian KMD readiness, preview, status, e-MTA access right guide, conditional 2FA assistant KMD send (`filing_send`), and TSD hand-off. |
 | `skills/tehtu-workflow/SKILL.md` | Model or `/tehtu-accounts:tehtu-workflow` | Core bookkeeping workflow: confirmation modes, company/ID resolution, draft invoices, Business Register lookup and contacts, completed payments, invoice/offer email sending, offers, expense document drafts, invoice actions, recurring templates, credit notes, document review, purchase orders, products/assets/expense reports, SmartAccounts migration, and uncertain-write recovery. |
@@ -112,7 +101,7 @@ claude --plugin-dir .
 ```
 
 Both strict local validation and the directory profile passed with zero errors
-and zero advice on the 0.5.0 bundle (`claude` CLI 2.1.339), marketplace
+and zero advice on the 0.5.1 bundle (`claude` CLI 2.1.339), marketplace
 discovery and install passed on `codex-cli` 0.174.0, and `agy plugin validate`
 passed with zero errors on `agy` 1.5.25.
 

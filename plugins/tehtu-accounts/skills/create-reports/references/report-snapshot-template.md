@@ -1,3 +1,14 @@
+# Snapshot report Artifact HTML template
+
+Use the complete self-contained HTML document below when building a static
+snapshot Claude Artifact or saving a local HTML report from Tehtu Accounts.
+Map the exact values returned by Tehtu MCP tools into
+`<script id="report-data" type="application/json">` (never paste an unmapped
+raw API payload directly and never invent rows, totals, or dates), using
+script-safe JSON escapes (`<` as `\u003c`, `>` as `\u003e`, `&` as `\u0026`,
+U+2028 as `\u2028`, and U+2029 as `\u2029`).
+
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -275,7 +286,7 @@
       document.getElementById("currency-note").textContent = "Currency: " + REPORT_DATA.currency;
 
       const kpisEl = document.getElementById("kpis");
-      kpisEl.innerHTML = "";
+      kpisEl.replaceChildren();
       (REPORT_DATA.kpis || []).forEach(function (item) {
         const card = el("div", "kpi");
         card.appendChild(el("div", "kpi-label", item.label));
@@ -285,13 +296,13 @@
       kpisEl.style.display = (REPORT_DATA.kpis || []).length ? "grid" : "none";
 
       const noticesEl = document.getElementById("notices");
-      noticesEl.innerHTML = "";
+      noticesEl.replaceChildren();
       (REPORT_DATA.notices || []).forEach(function (msg) {
         noticesEl.appendChild(el("div", "notice", msg));
       });
 
       const sectionsEl = document.getElementById("sections");
-      sectionsEl.innerHTML = "";
+      sectionsEl.replaceChildren();
       let visibleRows = 0;
 
       (REPORT_DATA.sections || []).forEach(function (sec) {
@@ -341,3 +352,4 @@
   </script>
 </body>
 </html>
+```

@@ -1,3 +1,13 @@
+# Live report Artifact HTML template
+
+Use the complete self-contained HTML document below when building a live Claude
+Artifact for Tehtu Accounts. Replace only the JSON inside
+`<script id="live-report-config" type="application/json">` following
+`references/live-artifact.md` (never embed rows, totals, balances, or a
+prepopulated company name), using script-safe JSON escapes (`<` as `\u003c`,
+`>` as `\u003e`, `&` as `\u0026`, U+2028 as `\u2028`, and U+2029 as `\u2029`).
+
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -605,3 +615,4 @@
   </script>
 </body>
 </html>
+```

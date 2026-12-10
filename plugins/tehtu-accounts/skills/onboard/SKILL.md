@@ -26,7 +26,7 @@ whenever `confirmed` is required by the active schema.
    explicitly confirms authority to bind the company to the current Tehtu
    Accounts Terms of Service (`https://tehtu.com/terms`) and embedded data
    processing terms (`terms_accepted: true` must reflect the user's own
-   attestation, never inferred or preset; pass `terms_version` / `terms_locale`
+   attestation, never inferred or preset; include `terms_version` / `terms_locale`
    when specified). State plainly that company creation is **permanent and
    cannot be deleted** (at most three per 24 hours; the same name reuses a
    company the user already owns). On `TERMS_ACCEPTANCE_REQUIRED` or
@@ -131,7 +131,7 @@ Skip steps the company does not need:
    `send_test_email` can send one test email to the signed-in user's own account
    address after explicit approval.
 8. **Document intake and Gmail forwarding:** `get_intake_addresses` reads the
-   company's document intake addresses (pass `provider` for forwarding steps).
+   company's document intake addresses (include `provider` for forwarding steps).
    Report any **Requested** address as not usable yet and never advise
    forwarding to it. Treat intake addresses as internal. When
    `find_forwarding_confirmation` is listed (`intake_verify`), use it **only
@@ -185,7 +185,7 @@ Role hand-offs: if `get_setup_link` returns `who: owner_or_admin` or a tool
 refuses with `OWNER_OR_ADMIN_REQUIRED` or `ACCOUNTANT_OR_ABOVE_REQUIRED`, do not
 retry or work around it. State the caller's role, what role is needed, and offer
 the error's `forward_message` verbatim (never name owners or invent contacts).
-Never pass secrets into `prefill`.
+Never put secrets into `prefill`.
 
 ## 5. Unknown outcome recovery
 

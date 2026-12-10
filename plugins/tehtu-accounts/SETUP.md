@@ -46,23 +46,23 @@ inside a Codex session) to complete browser OAuth with Tehtu. Use one Tehtu
 connection: do not keep both the plugin connector and a manual
 `codex mcp add tehtu` connection at the same time.
 
-In Codex, live report Artifacts (`live-report.html`, which require claude.ai
-connector Artifacts) automatically fall back to static HTML snapshots
-(`report-snapshot.html`) or Markdown tables.
+In Codex, live report Artifacts (`references/live-report-template.md`, which
+require claude.ai connector Artifacts) automatically fall back to static HTML
+snapshots (`references/report-snapshot-template.md`) or Markdown tables.
 
 ### Google Antigravity (AGY)
 
-```sh
-agy plugin install https://github.com/tehtu/plugins/tree/main/plugins/tehtu-accounts
-```
+Follow the [Google Antigravity setup guide](https://docs.tehtu.com/CLAUDE_GUIDE#google-antigravity)
+to install this plugin from the `tehtu/plugins` repository.
 
 After installing, open **Settings → Customizations → Installed MCP Servers**
 (or **Additional Options (...) → MCP Servers**) and click **Authenticate** next
 to `tehtu` to complete browser OAuth with Tehtu. Use one Tehtu connection: do
 not keep a duplicate manual entry for `https://tehtu.app/mcp` in
 `~/.gemini/config/mcp_config.json` alongside the plugin. In Antigravity, live
-report Artifacts (`live-report.html`) fall back automatically to static HTML
-snapshots (`report-snapshot.html`) or Markdown tables.
+report Artifacts (`references/live-report-template.md`) fall back automatically
+to static HTML snapshots (`references/report-snapshot-template.md`) or Markdown
+tables.
 
 ## Prerequisites
 
@@ -132,7 +132,7 @@ or `$tehtu-accounts:switch-company`):
 
 ## Live and snapshot report Artifacts
 
-- **Live Artifacts (`live-report.html`):** rerun `list_companies` and
+- **Live Artifacts (`references/live-report-template.md`):** rerun `list_companies` and
   `generate_report` through the configured Tehtu Accounts connector on open and
   on Refresh. Requires Tehtu Accounts under **Settings → Connectors** on
   claude.ai and artifact connectors enabled under **Settings → Capabilities**.
@@ -140,7 +140,7 @@ or `$tehtu-accounts:switch-company`):
   viewer's own Tehtu connection, whereas **"Your access"** queries Tehtu using
   the publisher's connection and shows results to anyone who can open the share
   link (use a static snapshot if you do not want to share live connector access).
-- **Snapshot Artifacts (`report-snapshot.html`):** static self-contained HTML
+- **Snapshot Artifacts (`references/report-snapshot-template.md`):** static self-contained HTML
   showing exact Tehtu figures as of generation time; they do not auto-refresh
   when reopened.
 - **Scheduled updates (Claude Cowork):** ask `/tehtu-accounts:create-reports` to
