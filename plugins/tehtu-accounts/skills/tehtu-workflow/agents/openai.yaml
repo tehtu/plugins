@@ -1,0 +1,6 @@
+interface:
+  display_name: "Tehtu Bookkeeping Workflow"
+  short_description: "Handle invoices, offers, contacts, payments, and expense drafts"
+
+policy:
+  allow_implicit_invocation: true

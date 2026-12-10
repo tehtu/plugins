@@ -1,0 +1,6 @@
+interface:
+  display_name: "Migrate Bookkeeping Data"
+  short_description: "Validate, plan, execute, and reconcile Tehtu bookkeeping migrations"
+
+policy:
+  allow_implicit_invocation: true

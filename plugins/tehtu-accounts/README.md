@@ -32,7 +32,7 @@ step-by-step installation and sign-in instructions for:
   [Google Antigravity setup guide](https://docs.tehtu.com/CLAUDE_GUIDE#google-antigravity)
   to add this plugin from `tehtu/plugins`, then open
   **Settings → Customizations → Installed MCP Servers** and click
-  **Authenticate** next to `tehtu` to sign in with Tehtu via browser OAuth.
+  **Authenticate** next to `tehtu-accounts` to sign in with Tehtu via browser OAuth.
 
 ## Readiness
 
@@ -53,7 +53,10 @@ Accounts and holds the copyright in `LICENSE`.
 - `.codex-plugin/plugin.json`: Codex manifest, version `0.5.4`, pointing to
   `./skills/` and `./.mcp.json` under the same proprietary licence.
 - `.antigravity-plugin/plugin.json`: Google Antigravity manifest, version `0.5.4`,
-  paired with `mcp_config.json`.
+  using `./assets/icon.png` and paired with `mcp_config.json`.
+- `assets/icon.png` (and `.claude-plugin/icon.png` for Claude): identical
+  512x512 Tehtu listing icons referenced as `./assets/icon.png` in Codex and
+  Antigravity and `./.claude-plugin/icon.png` in Claude.
 - `.mcp.json` and `mcp_config.json`: remote Streamable HTTP MCP connection at
   `https://tehtu.app/mcp` (for Claude/Codex and Antigravity respectively).
 - `SETUP.md`: setup walkthrough, single-connection guidance, available `/`
@@ -70,18 +73,18 @@ Accounts and holds the copyright in `LICENSE`.
 
 ### Skills
 
-| Skill | Invocation | Purpose |
+| Skill | Invocation (Claude / Codex / Antigravity) | Purpose |
 | --- | --- | --- |
-| `skills/configure/SKILL.md` | Slash command only (`/tehtu-accounts:configure`) | Standard host finish-setup entry point; delegates immediately to `onboard`. |
-| `skills/onboard/SKILL.md` (+ `references/vat-onboarding.md`) | Model or `/tehtu-accounts:onboard` | Guided company setup: `get_setup_status`, `create_company` (with `terms_accepted`), profile, VAT registration and grouped VAT onboarding, `sales_vat_default`, accounting defaults, ledger/bank/payment accounts, invoice settings and numbering, email hand-off, intake addresses and Gmail confirmation, opening balances, period lock and members hand-offs, employees, and one next-step suggestion. |
-| `skills/switch-company/SKILL.md` | Slash command only (`/tehtu-accounts:switch-company`) | Explicit company selector that clears prior `tenant_id`, entity IDs, previews, and approvals on switch. |
-| `skills/create-reports/SKILL.md` (+ `references/live-artifact.md`, `references/scheduled-updates.md`, `references/live-report-template.md`, `references/report-snapshot-template.md`) | Model or `/tehtu-accounts:create-reports` | Financial statements (`trial_balance`, `balance_sheet`, `income_statement`, `cash_flow`), account balances, overdue receivables, `report_trace` provenance drills, live and snapshot HTML Artifacts, chat tables, local files, and optional scheduled refreshes. |
-| `skills/bank-matching/SKILL.md` | Model or `/tehtu-accounts:bank-matching` | Unmatched bank rows (`banking`), payment and journal-line matching (`bank_matching`), recording payments from EUR bank rows (`bank_payments`), reconciliation status reads, and Tehtu hand-offs. |
-| `skills/kmd-filing/SKILL.md` | Model or `/tehtu-accounts:kmd-filing` | Estonian KMD readiness, preview, status, e-MTA access right guide, conditional 2FA assistant KMD send (`filing_send`), and TSD hand-off. |
-| `skills/migrate/SKILL.md` | Model or `/tehtu-accounts:migrate` | Platform-independent bookkeeping migration: `migration_presets`, `migration_validate`, `migration_plan`, always-confirmed `migration_execute`, `resume_from_run_id` and `MIGRATION_STEP_FILE_CHANGED` recovery, post-run reconciliation checks, and `report_trace` verification. |
-| `skills/tehtu-workflow/SKILL.md` | Model or `/tehtu-accounts:tehtu-workflow` | Core bookkeeping workflow: confirmation modes, company/ID resolution, draft invoices, Business Register lookup and contacts, completed payments, invoice/offer email sending, offers, expense document drafts, invoice actions, recurring templates, credit notes, document review, purchase orders, products/assets/expense reports, and uncertain-write recovery. |
-| `skills/tehtu-invoice-vat-mismatch/SKILL.md` | Model or `/tehtu-accounts:tehtu-invoice-vat-mismatch` | Supplier invoice VAT rounding differences (up to 0.50 EUR) using server-derived rounding rows and owner disclosure (`expenses` group). |
-| `skills/tehtu-feedback/SKILL.md` | Model or `/tehtu-accounts:tehtu-feedback` | PII-scrubbed, user-approved connector feedback submission via `feedback_send` (`feedback` group). |
+| `skills/configure/SKILL.md` | Explicit only: `/tehtu-accounts:configure` · `$tehtu-accounts:configure` · `/configure` | Standard host finish-setup entry point; delegates immediately to `onboard`. |
+| `skills/onboard/SKILL.md` (+ `references/vat-onboarding.md`) | Model or `/tehtu-accounts:onboard` · `$tehtu-accounts:onboard` · `/onboard` | Guided company setup: `get_setup_status`, `create_company` (with `terms_accepted`), profile, VAT registration and grouped VAT onboarding, `sales_vat_default`, accounting defaults, ledger/bank/payment accounts, invoice settings and numbering, email hand-off, intake addresses and Gmail confirmation, opening balances, period lock and members hand-offs, employees, and one next-step suggestion. |
+| `skills/switch-company/SKILL.md` | Explicit only: `/tehtu-accounts:switch-company` · `$tehtu-accounts:switch-company` · `/switch-company` | Explicit company selector that clears prior `tenant_id`, entity IDs, previews, and approvals on switch. |
+| `skills/create-reports/SKILL.md` (+ `references/live-artifact.md`, `references/scheduled-updates.md`, `references/live-report-template.md`, `references/report-snapshot-template.md`) | Model or `/tehtu-accounts:create-reports` · `$tehtu-accounts:create-reports` · `/create-reports` | Financial statements (`trial_balance`, `balance_sheet`, `income_statement`, `cash_flow`), account balances, overdue receivables, `report_trace` provenance drills, live and snapshot HTML Artifacts, chat tables, local files, and optional scheduled refreshes. |
+| `skills/bank-matching/SKILL.md` | Model or `/tehtu-accounts:bank-matching` · `$tehtu-accounts:bank-matching` · `/bank-matching` | Unmatched bank rows (`banking`), payment and journal-line matching (`bank_matching`), recording payments from EUR bank rows (`bank_payments`), reconciliation status reads, and Tehtu hand-offs. |
+| `skills/kmd-filing/SKILL.md` | Model or `/tehtu-accounts:kmd-filing` · `$tehtu-accounts:kmd-filing` · `/kmd-filing` | Estonian KMD readiness, preview, status, e-MTA access right guide, conditional 2FA assistant KMD send (`filing_send`), and TSD hand-off. |
+| `skills/migrate/SKILL.md` | Model or `/tehtu-accounts:migrate` · `$tehtu-accounts:migrate` · `/migrate` | Platform-independent bookkeeping migration: `migration_presets`, `migration_validate`, `migration_plan`, always-confirmed `migration_execute`, `resume_from_run_id` and `MIGRATION_STEP_FILE_CHANGED` recovery, post-run reconciliation checks, and `report_trace` verification. |
+| `skills/tehtu-workflow/SKILL.md` | Model or `/tehtu-accounts:tehtu-workflow` · `$tehtu-accounts:tehtu-workflow` · `/tehtu-workflow` | Core bookkeeping workflow: confirmation modes, company/ID resolution, draft invoices, Business Register lookup and contacts, completed payments, invoice/offer email sending, offers, expense document drafts, invoice actions, recurring templates, credit notes, document review, purchase orders, products/assets/expense reports, and uncertain-write recovery. |
+| `skills/tehtu-invoice-vat-mismatch/SKILL.md` | Model or `/tehtu-accounts:tehtu-invoice-vat-mismatch` · `$tehtu-accounts:tehtu-invoice-vat-mismatch` · `/tehtu-invoice-vat-mismatch` | Supplier invoice VAT rounding differences (up to 0.50 EUR) using server-derived rounding rows and owner disclosure (`expenses` group). |
+| `skills/tehtu-feedback/SKILL.md` | Model or `/tehtu-accounts:tehtu-feedback` · `$tehtu-accounts:tehtu-feedback` · `/tehtu-feedback` | PII-scrubbed, user-approved connector feedback submission via `feedback_send` (`feedback` group). |
 
 There are no hooks, executables, embedded headers, tokens, client secrets or
 gateway secrets. OAuth connection setup belongs to the client and service. Do
@@ -89,6 +92,13 @@ not add a second manual MCP connection alongside the plugin for the same
 service.
 
 ## Local validation and testing
+
+Run the automated cross-harness parity check from the repository root (also
+enforced on every push and pull request via `.github/workflows/validate-plugins.yml`):
+
+```sh
+python3 scripts/validate_plugins.py
+```
 
 Both strict local validation and the directory profile passed with zero errors
 and zero advice on the 0.5.4 bundle (`claude` CLI 2.1.339), marketplace

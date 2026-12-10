@@ -1,0 +1,6 @@
+interface:
+  display_name: "Onboard Tehtu Company"
+  short_description: "Guide company setup, VAT onboarding, and accounting defaults"
+
+policy:
+  allow_implicit_invocation: true

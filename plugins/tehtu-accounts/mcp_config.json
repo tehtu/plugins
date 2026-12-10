@@ -1,7 +1,9 @@
 {
   "mcpServers": {
-    "tehtu": {
-      "url": "https://tehtu.app/mcp"
+    "tehtu-accounts": {
+      "type": "http",
+      "url": "https://tehtu.app/mcp",
+      "description": "Tehtu Accounts connects Claude, Codex, and Google Antigravity to Estonian company bookkeeping in Tehtu (tehtu.app) for company setup, financial reports, draft invoices and offers, payments, bank matching, expense drafts, and KMD VAT return review."
     }
   }
 }

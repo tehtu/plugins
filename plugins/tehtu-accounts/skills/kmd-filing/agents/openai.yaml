@@ -1,0 +1,6 @@
+interface:
+  display_name: "Check KMD VAT Filing"
+  short_description: "Review Estonian KMD VAT readiness, status, and e-MTA hand-offs"
+
+policy:
+  allow_implicit_invocation: true

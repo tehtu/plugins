@@ -85,8 +85,10 @@ agy plugin install https://github.com/tehtu/plugins/tree/main/plugins/tehtu-acco
 ```
 
 After installing, open **Settings → Customizations → Installed MCP Servers**
-and click **Authenticate** next to `tehtu` to complete browser OAuth with
-Tehtu. Use one Tehtu connection: do not keep a duplicate manual entry for
+and click **Authenticate** next to `tehtu-accounts` to complete browser OAuth
+with Tehtu, and invoke skills via `/<skill>` or natural-language prompts (see
+[plugins/tehtu-accounts/SETUP.md](plugins/tehtu-accounts/SETUP.md)). Use one
+Tehtu connection: do not keep a duplicate manual entry for
 `https://tehtu.app/mcp` in `~/.gemini/config/mcp_config.json` alongside the
 plugin.
 
