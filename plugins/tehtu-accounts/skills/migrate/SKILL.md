@@ -72,11 +72,19 @@ It is never automatic, and it takes no idempotency key (it is non-idempotent).
 ### Historical invoice and payment rules
 
 - **Historical `invoices`:** import subledger records only (no GL journal
-  entries). `vat_treatment` distinguishes only `STANDARD` and
-  `REVERSE_CHARGE`, so importing zero-tax or SmartAccounts `VABA` lines with
-  `vat_rate=0` preserves the zero VAT amount and totals but does not preserve a
-  separate exempt vs. zero-rated KMD classification. Flag zero-tax source codes
-  for separate review on VAT-registered companies.
+  entries). `vat_treatment` supports `STANDARD`, `REVERSE_CHARGE`, `EXEMPT`,
+  and `ZERO_RATED` (accepting Estonian KMD tax codes such as `EE-EXEMPT` for
+  KMD row 8 and `EE-ZERO-RATED` for KMD row 3). Provider presets
+  (`smartaccounts`, `merit`, `directo`) automatically map recognized zero-tax
+  source codes—including SmartAccounts `VABA` to `EXEMPT` (KMD row 8) and
+  0%-rated supply codes to `ZERO_RATED` (KMD row 3)—while preserving
+  `vat_rate=0` and line totals. `migration_validate` and `migration_plan`
+  report mapped `EXEMPT`, `ZERO_RATED`, and unresolved zero-tax line counts
+  (also preserved in post-run reconciliation). Generic CSV imports with
+  `vat_rate=0` and no explicit source tax code are never guessed between
+  `EXEMPT` and `ZERO_RATED`: for VAT-registered companies, flag unresolved
+  zero-tax lines so the user classifies them in Tehtu before KMD filing
+  (non-VAT-registered companies do not require KMD classifications).
 - **Historical `payments`:**
   - Rows with `journal_reference` (or `reference` without
     `settlement_account_code`) link atomically to the existing posted journal

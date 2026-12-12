@@ -154,7 +154,7 @@ with `get_invoice`, then show the company and `tenant_id`, invoice number and
 `reference` and `notes` (neither can be cleared). If you supply `lines`, they
 **replace all lines**: show the complete new list with description, quantity,
 unit, unit price, discount, the user's VAT rate, VAT treatment (`STANDARD`
-unless the user chooses `REVERSE_CHARGE`) and optional account or product ID.
+unless the user chooses `REVERSE_CHARGE`, `EXEMPT`, or `ZERO_RATED`) and optional account or product ID.
 Omit `lines` to keep the existing ones. Use decimal strings and never choose a
 VAT rate yourself. For a line the user adds, you may run `prepare_invoice` for
 the same customer and dates to see which rate Tehtu would use or ask about; show
