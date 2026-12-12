@@ -47,12 +47,12 @@ Accounts and holds the copyright in `LICENSE`.
 
 ## Contents
 
-- `.claude-plugin/plugin.json`: Claude manifest, version `0.5.4`, display name
+- `.claude-plugin/plugin.json`: Claude manifest, version `0.5.5`, display name
   `Tehtu Accounts`, licence `LicenseRef-Tehtu-Proprietary` (an SPDX reference
   to the proprietary notice in `LICENSE`).
-- `.codex-plugin/plugin.json`: Codex manifest, version `0.5.4`, pointing to
+- `.codex-plugin/plugin.json`: Codex manifest, version `0.5.5`, pointing to
   `./skills/` and `./.mcp.json` under the same proprietary licence.
-- `.antigravity-plugin/plugin.json`: Google Antigravity manifest, version `0.5.4`,
+- `.antigravity-plugin/plugin.json`: Google Antigravity manifest, version `0.5.5`,
   using `./assets/icon.png` and paired with `mcp_config.json`.
 - `assets/icon.png` (and `.claude-plugin/icon.png` for Claude): identical
   512x512 Tehtu listing icons referenced as `./assets/icon.png` in Codex and
