@@ -168,6 +168,23 @@ prepopulated company name), using script-safe JSON escapes (`<` as `\u003c`,
       border-radius: 8px;
     }
     .table-scroll table { margin-bottom: 0; }
+    .table-pager {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-top: 1px solid var(--border);
+      background: var(--bg);
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .table-scroll-wrap.is-scrollable .table-pager { border-radius: 0 0 7px 7px; }
+    .table-pager-actions { display: flex; gap: 8px; align-items: center; }
+    .table-pager button { padding: 5px 10px; font-size: 12px; }
     th, td { padding: 7px 10px; border-bottom: 1px solid var(--border); text-align: left; }
     thead th { font-size: 12px; font-weight: 600; color: var(--muted); background: var(--bg); }
     th.num, td.num { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -206,7 +223,8 @@ prepopulated company name), using script-safe JSON escapes (`<` as `\u003c`,
       .table-scroll-wrap { border: none; }
       .table-scroll-wrap::before,
       .table-scroll-wrap::after { display: none; }
-      .actions { display: none; }
+      .actions,
+      .table-pager { display: none; }
     }
   </style>
 </head>
@@ -257,6 +275,13 @@ prepopulated company name), using script-safe JSON escapes (`<` as `\u003c`,
       const PERIOD_REPORTS = new Set(["income_statement", "cash_flow"]);
       const ASOF_REPORTS = new Set(["trial_balance", "balance_sheet"]);
       const FORBIDDEN_KEYS = ["rows", "totals", "kpis", "accounts", "assets", "revenue", "expenses"];
+      const TABLE_PAGE_SIZE = 200;
+      const pendingTableFlushes = new Set();
+
+      function flushAllPendingTables() {
+        Array.from(pendingTableFlushes).forEach((flush) => flush());
+      }
+      window.addEventListener("beforeprint", flushAllPendingTables);
 
       function el(tag, className, text) {
         const node = document.createElement(tag);
@@ -431,7 +456,7 @@ prepopulated company name), using script-safe JSON escapes (`<` as `\u003c`,
       }
 
       const scrollCleanups = new WeakMap();
-      function attachScrollCue(wrap, scroll) {
+      function attachScrollCue(wrap, scroll, onCleanup) {
         const update = () => {
           const maxScroll = scroll.scrollWidth - scroll.clientWidth;
           const isScrollable = maxScroll > 1;
@@ -454,6 +479,7 @@ prepopulated company name), using script-safe JSON escapes (`<` as `\u003c`,
           else window.removeEventListener("resize", update);
           scroll.removeEventListener("scroll", update);
           cancelAnimationFrame(frame);
+          if (typeof onCleanup === "function") onCleanup();
         });
       }
 
@@ -481,6 +507,22 @@ prepopulated company name), using script-safe JSON escapes (`<` as `\u003c`,
         return firstNonNum !== -1 ? firstNonNum : 0;
       }
 
+      function createRowElement(row, numeric) {
+        const tr = el("tr", row.isTotal ? "total" : "");
+        const labelIdx = row.isTotal ? findTotalLabelIdx(row.cells, numeric) : -1;
+        row.cells.forEach((cell, i) => {
+          const cls = numeric.has(i) ? "num" : "";
+          if (row.isTotal && i === labelIdx) {
+            const th = el("th", cls, cell);
+            th.setAttribute("scope", "row");
+            tr.appendChild(th);
+          } else {
+            tr.appendChild(el("td", cls, cell));
+          }
+        });
+        return tr;
+      }
+
       function buildTable(columns, numericIdx, rows, labelledBy) {
         const numeric = new Set(numericIdx);
         const table = el("table");
@@ -494,23 +536,22 @@ prepopulated company name), using script-safe JSON escapes (`<` as `\u003c`,
         });
         thead.appendChild(hr);
         table.appendChild(thead);
+
+        const hasTrailingTotal = rows.length > 0 && !!rows[rows.length - 1].isTotal;
+        const detailRows = hasTrailingTotal ? rows.slice(0, -1) : rows;
+        const trailingTotalRow = hasTrailingTotal ? rows[rows.length - 1] : null;
+
         const tbody = el("tbody");
-        rows.forEach((row) => {
-          const tr = el("tr", row.isTotal ? "total" : "");
-          const labelIdx = row.isTotal ? findTotalLabelIdx(row.cells, numeric) : -1;
-          row.cells.forEach((cell, i) => {
-            const cls = numeric.has(i) ? "num" : "";
-            if (row.isTotal && i === labelIdx) {
-              const th = el("th", cls, cell);
-              th.setAttribute("scope", "row");
-              tr.appendChild(th);
-            } else {
-              tr.appendChild(el("td", cls, cell));
-            }
-          });
-          tbody.appendChild(tr);
-        });
+        const initialCount = Math.min(detailRows.length, TABLE_PAGE_SIZE);
+        const initialFrag = document.createDocumentFragment();
+        for (let i = 0; i < initialCount; i += 1) {
+          initialFrag.appendChild(createRowElement(detailRows[i], numeric));
+        }
+        tbody.appendChild(initialFrag);
+        const trailingTotalEl = trailingTotalRow ? createRowElement(trailingTotalRow, numeric) : null;
+        if (trailingTotalEl) tbody.appendChild(trailingTotalEl);
         table.appendChild(tbody);
+
         const scrollWrap = el("div", "table-scroll-wrap");
         const scroll = el("div", "table-scroll");
         scroll.setAttribute("role", "region");
@@ -519,7 +560,57 @@ prepopulated company name), using script-safe JSON escapes (`<` as `\u003c`,
         else scroll.setAttribute("aria-label", "Report table");
         scroll.appendChild(table);
         scrollWrap.appendChild(scroll);
-        attachScrollCue(scrollWrap, scroll);
+
+        let cleanupFlush = null;
+        if (detailRows.length > TABLE_PAGE_SIZE) {
+          let rendered = initialCount;
+          const pager = el("div", "table-pager");
+          const status = el("span", "table-pager-status");
+          const actions = el("div", "table-pager-actions");
+          const nextBtn = el("button", "secondary", "Show next " + TABLE_PAGE_SIZE);
+          nextBtn.type = "button";
+          const allBtn = el("button", "secondary", "Show all");
+          allBtn.type = "button";
+          actions.appendChild(nextBtn);
+          actions.appendChild(allBtn);
+          pager.appendChild(status);
+          pager.appendChild(actions);
+
+          const updateStatus = () => {
+            status.textContent = "Showing " + rendered + " of " + detailRows.length + " rows";
+          };
+
+          const appendBatch = (endIdx) => {
+            const target = Math.min(endIdx, detailRows.length);
+            if (target <= rendered) return;
+            const frag = document.createDocumentFragment();
+            for (let i = rendered; i < target; i += 1) {
+              frag.appendChild(createRowElement(detailRows[i], numeric));
+            }
+            if (trailingTotalEl) tbody.insertBefore(frag, trailingTotalEl);
+            else tbody.appendChild(frag);
+            rendered = target;
+            if (rendered >= detailRows.length) {
+              pendingTableFlushes.delete(flushAll);
+              const pagerHadFocus = pager.contains(document.activeElement);
+              pager.remove();
+              if (pagerHadFocus) scroll.focus();
+            } else {
+              updateStatus();
+            }
+          };
+
+          const flushAll = () => appendBatch(detailRows.length);
+          pendingTableFlushes.add(flushAll);
+          cleanupFlush = () => pendingTableFlushes.delete(flushAll);
+
+          nextBtn.addEventListener("click", () => appendBatch(rendered + TABLE_PAGE_SIZE));
+          allBtn.addEventListener("click", flushAll);
+          updateStatus();
+          scrollWrap.appendChild(pager);
+        }
+
+        attachScrollCue(scrollWrap, scroll, cleanupFlush);
         return scrollWrap;
       }
 
@@ -640,7 +731,10 @@ prepopulated company name), using script-safe JSON escapes (`<` as `\u003c`,
         refreshBtn.disabled = true;
         const printBtn = el("button", "secondary", "Print / Save PDF");
         printBtn.type = "button";
-        printBtn.addEventListener("click", () => window.print());
+        printBtn.addEventListener("click", () => {
+          flushAllPendingTables();
+          window.print();
+        });
 
         const header = el("header");
         const left = el("div");
