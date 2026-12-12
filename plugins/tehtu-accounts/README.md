@@ -57,16 +57,16 @@ Accounts and holds the copyright in `LICENSE`.
 
 ## Contents
 
-- `.claude-plugin/plugin.json`: Claude manifest, version `0.5.4`, display name
+- `.claude-plugin/plugin.json`: Claude manifest, version `0.5.5`, display name
   `Tehtu Accounts`, licence `LicenseRef-Tehtu-Proprietary` (an SPDX reference
   to the proprietary notice in `LICENSE`).
-- `.codex-plugin/plugin.json`: Codex manifest, version `0.5.4`, pointing to
+- `.codex-plugin/plugin.json`: Codex manifest, version `0.5.5`, pointing to
   `./skills/` and `./.mcp.json` under the same proprietary licence.
-- `.antigravity-plugin/plugin.json`: Google Antigravity manifest, version `0.5.4`,
+- `.antigravity-plugin/plugin.json`: Google Antigravity manifest, version `0.5.5`,
   paired with `mcp_config.json`.
-- `.cursor-plugin/plugin.json`: Cursor & Grok Build manifest, version `0.5.4`,
+- `.cursor-plugin/plugin.json`: Cursor & Grok Build manifest, version `0.5.5`,
   pointing to `./skills/` and `./.mcp.json`.
-- `gemini-extension.json`: Gemini CLI extension manifest, version `0.5.4`,
+- `gemini-extension.json`: Gemini CLI extension manifest, version `0.5.5`,
   declaring `httpUrl: "https://tehtu.app/mcp"` with automatic `./skills/`
   discovery.
 - `.mcp.json` and `mcp_config.json`: remote Streamable HTTP MCP connection at

@@ -13,7 +13,7 @@
       "name": "tehtu-accounts",
       "source": "./plugins/tehtu-accounts",
       "description": "Estonian bookkeeping in Tehtu Accounts: company setup, bookkeeping migration, live and snapshot financial reports, draft invoices, offers, bank matching, expenses, KMD VAT return checks, and connector feedback.",
-      "version": "0.5.4",
+      "version": "0.5.5",
       "category": "productivity",
       "tags": [
         "accounting",

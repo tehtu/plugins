@@ -13,7 +13,7 @@
     "name": "tehtu-accounts",
     "displayName": "Tehtu Accounts",
     "sourcePath": "./plugins/tehtu-accounts",
-    "version": "0.5.4",
+    "version": "0.5.5",
     "description": "Estonian bookkeeping in Tehtu Accounts: company setup, bookkeeping migration, live and snapshot financial reports, draft invoices, offers, bank matching, expenses, KMD VAT return checks, and connector feedback.",
     "shortDescription": "Estonian bookkeeping in Tehtu Accounts",
     "longDescription": "Estonian bookkeeping in Tehtu Accounts (tehtu.app): company setup, VAT onboarding, bookkeeping migration, trial balance, balance sheet, income statement, cash flow, report provenance tracing, draft invoices and offers, bank transaction matching, expense drafts, KMD VAT return review, and user-approved connector feedback.",
