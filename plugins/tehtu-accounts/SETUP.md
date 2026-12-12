@@ -83,10 +83,11 @@ tables.
 
 ## Connect Tehtu once
 
-Do not add a second manual MCP connection for `https://tehtu.app/mcp` alongside
-the plugin's connector. If Tehtu Accounts is already connected manually under
-**Settings → Connectors**, leave the plugin's connector row disconnected so
-Claude sees one clean set of Tehtu tools instead of duplicates.
+Do not add a second manual MCP connection for `https://tehtu.app/mcp` (or a
+filtered `/mcp/x/...` endpoint) alongside the plugin's connector. If Tehtu
+Accounts is already connected manually under **Settings → Connectors** or in
+your editor's MCP configuration, leave the plugin's connector row disconnected
+so your host sees one clean set of Tehtu tools instead of duplicates.
 
 Each team member connects their own Tehtu account on their own seat. You can
 change confirmation frequency (`always`, `external_only`, or `never`), toggle
@@ -110,6 +111,116 @@ tehtu auth device
 Both flows work with Google SSO, passkeys, email codes, and password + 2FA; see
 [Headless and terminal device sign-in](https://docs.tehtu.com/CLAUDE_GUIDE#headless-and-terminal-device-sign-in)
 and the [CLI install guide](https://docs.tehtu.com/CLI_INSTALL).
+
+## Toolset filtering and narrow-context hosts
+
+By default, `.mcp.json` and `mcp_config.json` point at `https://tehtu.app/mcp`
+so all ten plugin skills work out of the box with no reconfiguration.
+
+If you connect from a narrow-context MCP host (such as VS Code or a focused
+Codex session) and want to load only the tools for a specific workflow, you can
+narrow the server's `tools/list` catalog using either a **scoped URL path** or
+the **`X-MCP-Toolsets` HTTP header**:
+
+- **Scoped URL paths:**
+  - `https://tehtu.app/mcp/x/<toolset>` — load one workflow profile or group
+    (for example `https://tehtu.app/mcp/x/bookkeeping`).
+  - `https://tehtu.app/mcp/x/<toolset>/readonly` — restrict that toolset to
+    read-only and preview tools (for example
+    `https://tehtu.app/mcp/x/reporting/readonly`).
+  - `https://tehtu.app/mcp/x/readonly` — load only read-only and preview tools
+    across permitted groups.
+- **`X-MCP-Toolsets` HTTP header:**
+  - Pass a comma-separated list of workflow profiles and/or individual tool
+    group names (for example `X-MCP-Toolsets: core,invoices,contacts` or
+    `X-MCP-Toolsets: bookkeeping`).
+
+### Available profiles and tool groups
+
+- **Curated workflow profiles:** `bookkeeping`, `reporting`, `banking`,
+  `onboarding`, `filings`, and `readonly`.
+- **Individual tool groups (22 documented groups):** `core`, `invoices`,
+  `contacts`, `invoice_send`, `expenses`, `intake`, `offers`, `setup`,
+  `members`, `company_setup`, `ledger_setup`, `email_setup`,
+  `opening_balances`, `payroll_setup`, `banking`, `bank_matching`,
+  `bank_proposals`, `filing_read`, `migration`, `feedback`, `lhv_payments`, and
+  connection-gated `filing_send`. See the
+  [MCP tools reference](https://docs.tehtu.com/MCP_TOOLS) and
+  [connector guide](https://docs.tehtu.com/CLAUDE_GUIDE) for the full group
+  breakdown.
+
+Unknown group or profile names are rejected with an HTTP `400` error listing
+the valid groups and profiles so misconfigurations fail fast.
+
+### Configuration examples
+
+Use **one** Tehtu MCP connection per host: if you configure a filtered manual
+connection below, do not also keep the plugin's unfiltered
+`https://tehtu.app/mcp` connection active in the same host.
+
+**VS Code (`.vscode/mcp.json`) with a scoped URL for daily bookkeeping:**
+
+```json
+{
+  "servers": {
+    "tehtu-accounts": {
+      "type": "http",
+      "url": "https://tehtu.app/mcp/x/bookkeeping"
+    }
+  }
+}
+```
+
+**VS Code (`.vscode/mcp.json`) with the `X-MCP-Toolsets` header for specific groups:**
+
+```json
+{
+  "servers": {
+    "tehtu-accounts": {
+      "type": "http",
+      "url": "https://tehtu.app/mcp",
+      "headers": {
+        "X-MCP-Toolsets": "core,invoices,contacts"
+      }
+    }
+  }
+}
+```
+
+**Read-only financial reporting (scoped URL):**
+
+```json
+{
+  "servers": {
+    "tehtu-accounts": {
+      "type": "http",
+      "url": "https://tehtu.app/mcp/x/reporting/readonly"
+    }
+  }
+}
+```
+
+### Tool annotations and security boundaries
+
+- **OAuth scopes and operator flags are strict upper bounds:** Client-side
+  toolset filters (`X-MCP-Toolsets` or `/mcp/x/...`) can only narrow the
+  returned `tools/list` and callable tools—they never grant access beyond your
+  granted OAuth scopes (`accounting:read`, `accounting:write`,
+  `accounting:admin`, `accounting:send`) or operator-enabled groups. Calling a
+  tool excluded by the active filter returns an error from the server.
+- **`ToolAnnotations` for read-versus-write prompts:** Tools returned by
+  `tools/list` include MCP `ToolAnnotations` (`readOnlyHint`,
+  `destructiveHint`, `idempotentHint`, and `openWorldHint`). Read and preview
+  tools report `readOnlyHint: true` and `destructiveHint: false`, write and
+  send tools report `readOnlyHint: false`, and external send tools (such as
+  `invoice_send` and `filing_send`) report `openWorldHint: true`. Compliant
+  hosts such as VS Code use these hints to reduce approval friction on
+  read-only queries while keeping strict confirmation prompts on writes and
+  sends.
+- **Advisory hints only:** `ToolAnnotations` are host UX hints, not a security
+  boundary. All accounting validation, OAuth scope checks, draft confirmation
+  checkpoints, and 2FA gates for external emails and `filing_send` remain
+  enforced on the Tehtu server.
 
 ## Available commands and skills
 
