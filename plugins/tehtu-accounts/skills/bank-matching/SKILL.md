@@ -1,6 +1,6 @@
 ---
 name: bank-matching
-description: Review Tehtu Accounts bank transactions, match unmatched bank rows to existing payments or posted journal lines, record a payment from an unmatched EUR bank row against a posted invoice, check bank reconciliation status and completion blockers, or hand off live bank connections and reconciliation completion to Tehtu. Use when the user invokes /bank-matching or asks to review bank transactions, match bank rows, record a payment from a bank line, check a bank reconciliation, or request contact about a Swedbank, SEB or Coop bank feed.
+description: Review Tehtu Accounts bank transactions, match unmatched bank rows to existing payments or posted journal lines, record a payment from an unmatched EUR bank row against a posted invoice, check bank reconciliation status and completion blockers, or hand off live bank connections and reconciliation completion to Tehtu. Use when the user asks to review bank transactions, match bank rows, record a payment from a bank line, check a bank reconciliation, request contact about a Swedbank, SEB or Coop bank feed, or runs the bank-matching skill.
 compatibility: Requires the connected Tehtu Accounts MCP tools (`list_companies` plus operator-enabled `banking`, `bank_matching`, and `bank_payments` tool groups; `list_bank_accounts` and `get_setup_link` for bank hand-offs; optional `request_bank_feed` in the `feedback` group for user-approved contact requests).
 ---
 

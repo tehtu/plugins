@@ -1,6 +1,6 @@
 ---
 name: tehtu-feedback
-description: Send user-approved feedback or error reports about the Tehtu Accounts MCP connector, migration tools, or plugin (a tool error, migration failure, wrong result, missing capability, confusing workflow, or praise) to the Tehtu product team via `feedback_send`. Use when the user invokes /tehtu-feedback, asks to report a bug/error, or hits an unexpected tool or migration failure.
+description: Send user-approved feedback or error reports about the Tehtu Accounts MCP connector, migration tools, or plugin (a tool error, migration failure, wrong result, missing capability, confusing workflow, or praise) to the Tehtu product team via `feedback_send`. Use when the user asks to report a bug or error, hits an unexpected tool or migration failure, or runs the tehtu-feedback skill.
 compatibility: Requires the connected Tehtu Accounts MCP tools (`feedback_send` in the `feedback` group) with `accounting:write` permission. When `feedback_send` is not listed, guides the user to Tehtu's in-app feedback form or `support@tehtu.app`.
 ---
 
