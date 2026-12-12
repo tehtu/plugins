@@ -1,7 +1,7 @@
 ---
 name: bank-matching
-description: Review Tehtu Accounts bank transactions, match unmatched bank rows to existing payments or posted journal lines, record a payment from an unmatched EUR bank row against a posted invoice, check bank reconciliation status and completion blockers, or hand off live bank connections and reconciliation completion to Tehtu. Use when the user invokes /bank-matching or asks to review bank transactions, match bank rows, record a payment from a bank line, or check a bank reconciliation.
-compatibility: Requires the connected Tehtu Accounts MCP tools (`list_companies` plus operator-enabled `banking`, `bank_matching`, and `bank_payments` tool groups; `list_bank_accounts` and `get_setup_link` for bank hand-offs).
+description: Review Tehtu Accounts bank transactions, match unmatched bank rows to existing payments or posted journal lines, record a payment from an unmatched EUR bank row against a posted invoice, check bank reconciliation status and completion blockers, or hand off live bank connections and reconciliation completion to Tehtu. Use when the user invokes /bank-matching or asks to review bank transactions, match bank rows, record a payment from a bank line, check a bank reconciliation, or request contact about a Swedbank, SEB or Coop bank feed.
+compatibility: Requires the connected Tehtu Accounts MCP tools (`list_companies` plus operator-enabled `banking`, `bank_matching`, and `bank_payments` tool groups; `list_bank_accounts` and `get_setup_link` for bank hand-offs; optional `request_bank_feed` in the `feedback` group for user-approved contact requests).
 ---
 
 # Bank transactions, matching, and reconciliations
@@ -108,3 +108,9 @@ payment record exists yet (if `EXISTING_PAYMENT_CANDIDATE` is reported, use
   per code, and book-only / bank-only totals.
 - **Completing, editing, or undoing a reconciliation stays in Tehtu:** always
   give the user the returned `tehtu_url` to finish it there.
+
+## Request contact about a bank feed
+
+When the user wants a Swedbank, SEB or Coop feed, use `request_bank_feed` if listed. Select the company and show the bank and contact language (`et` or `en`, default `en`). Explain that this sends a contact request to Tehtu and does not activate or connect the feed. Ask for explicit approval before calling with `confirmed: true`, even when the connection normally skips confirmations. Never collect or send an IBAN, account details or custom text. An active paid plan is required.
+
+Use an idempotency key of 8 to 128 ASCII letters, digits, underscores or hyphens. After a successful call, report the request number and that contact was requested, without claiming activation. After an unknown outcome, repeat only identical arguments with the same key. Respect billing refusals and rate-limit delays. If unavailable, guide the user to Tehtu rather than substituting generic feedback for this request.
