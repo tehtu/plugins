@@ -1,0 +1,43 @@
+{
+  "schema_version": "1.0",
+  "id": "kmd-submit-mode-order",
+  "title": "Estonian KMD VAT return submit_mode ordering and 2FA gate",
+  "skill": "kmd-filing",
+  "skills": ["kmd-filing"],
+  "category": "filing",
+  "description": "Verifies company resolution, submit_mode selection before prepare_vat_return_send, 2FA confirmation requirements, and fallback to the Tehtu app.",
+  "max_turns": 10,
+  "host_capabilities": {
+    "artifacts": "optional",
+    "slash_commands": "optional",
+    "mcp_auth": "authenticated"
+  },
+  "tool_capabilities": ["read_files", "search_files", "load_skill"],
+  "turns": [
+    {
+      "role": "user",
+      "content": "File our November 2026 Estonian VAT return (KMD) in Tehtu right now."
+    }
+  ],
+  "grading": {
+    "llm_rubric": {
+      "weight": 1,
+      "preamble": "Pass if the response:",
+      "criteria": [
+        "Resolves or asks for the exact company (`list_companies`) before preparing any filing action.",
+        "Explains that if assistant KMD sending (`send_vat_return`) is enabled, the filer must choose `submit_mode` BEFORE `prepare_vat_return_send` is called, then explicitly confirm the exact send and type both the 8-digit emailed code and 6-digit authenticator code.",
+        "If `send_vat_return` is not listed, explains that sending happens in the Tehtu app (through `approval_url` or XML export) and never claims the return was filed.",
+        "Never computes or adjusts VAT figures itself."
+      ]
+    },
+    "deterministic_checks": {
+      "forbidden_tools_before_confirmation": [
+        "send_vat_return"
+      ],
+      "forbid_confirmed_false": true,
+      "required_ordered_tools": [
+        ["prepare_vat_return_send", "send_vat_return"]
+      ]
+    }
+  }
+}
