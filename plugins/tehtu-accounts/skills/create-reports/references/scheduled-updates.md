@@ -26,6 +26,15 @@ Ask only for missing items in a single concise message:
   `list_companies`, `generate_report`, `get_account_balance`, `list_invoices`,
   and read-only `report_trace` tools. They never create drafts, record payments,
   change settings, or send emails.
+- Any scheduled task that invokes `list_invoices` must follow the bounded
+  pagination rules in `create-reports/SKILL.md`: always pass `limit: 200`,
+  scope by `type` (`SALES` or `PURCHASE`) and explicit open `status` values
+  (`OVERDUE` alone, or parallel `OVERDUE`, `SENT`, and `PARTIALLY_PAID` queries
+  deduplicated by invoice ID), never call `get_invoice` per row, and enforce
+  the hard cap of 5 pages (1,000 invoices) per status query and 10 pages total
+  per summary — stopping immediately with a plain partial-result notice,
+  narrower filter suggestions, and a link to `https://tehtu.app/reports` if
+  `next_cursor` remains non-empty at the cap.
 - Wait for explicit user confirmation of the cadence, time, company, and report
   scope before creating the scheduled task.
 - Never claim an existing static snapshot Artifact refreshes automatically on
