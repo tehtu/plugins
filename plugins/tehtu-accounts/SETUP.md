@@ -64,6 +64,26 @@ report Artifacts (`references/live-report-template.md`) fall back automatically
 to static HTML snapshots (`references/report-snapshot-template.md`) or Markdown
 tables.
 
+### Other AI harnesses (`tehtu-setup` / `@tehtu/cli`)
+
+If you use Cursor, VS Code, Gemini CLI, OpenCode, Cline, or want a single
+command to configure `https://tehtu.app/mcp` (or print generic JSON config),
+run the zero-install `@tehtu/cli` helper:
+
+```sh
+npx -y @tehtu/cli@latest mcp add --client <harness>
+```
+
+Supported `--client` values: `claude`, `codex`, `antigravity`
+(`~/.gemini/config/mcp_config.json`), `cursor`, `vscode`, `gemini`, `opencode`,
+`cline`, and `generic`.
+
+If you install `@tehtu/cli` globally (`npm install -g @tehtu/cli`), the command
+is `tehtu-setup` (not `tehtu`), so it never shadows the native `tehtu` CLI on
+`PATH`. Before writing any config file atomically, `tehtu-setup` runs a
+preflight check: it refuses to overwrite unrecognized `tehtu` entries (exiting
+with `CONFLICT`) and warns if a plugin connector is already active.
+
 ## Prerequisites
 
 - A Tehtu account (open sign-up at `https://tehtu.app/login?register=1`) and
@@ -84,9 +104,13 @@ tables.
 ## Connect Tehtu once
 
 Do not add a second manual MCP connection for `https://tehtu.app/mcp` alongside
-the plugin's connector. If Tehtu Accounts is already connected manually under
-**Settings → Connectors**, leave the plugin's connector row disconnected so
-Claude sees one clean set of Tehtu tools instead of duplicates.
+the plugin's connector — whether under **Settings → Connectors**, via
+`codex mcp add`, in `~/.gemini/config/mcp_config.json`, or with
+`tehtu-setup mcp add`. If Tehtu Accounts is already connected manually under
+**Settings → Connectors**, leave the plugin's connector row disconnected so the
+client sees one clean set of Tehtu tools instead of duplicates. Running
+`tehtu-setup mcp add` also checks for existing entries and warns when a plugin
+connector and a manual entry would duplicate tools.
 
 Each team member connects their own Tehtu account on their own seat. You can
 change confirmation frequency (`always`, `external_only`, or `never`), toggle
@@ -96,18 +120,39 @@ email sending, or revoke access at any time in Tehtu under
 ### Headless or SSH environments
 
 If you work over SSH, inside a container, or on a machine without a local
-browser callback, use Tehtu's browser-approved device-code sign-in at
-`https://tehtu.app/connect/device`:
+browser callback, use Tehtu's browser-approved RFC 8628 device-code sign-in at
+`https://tehtu.app/connect/device`.
+
+To obtain a scoped MCP OAuth token without installing the native `tehtu`
+binary, run `tehtu-setup` directly via `npx` (or `tehtu-setup auth device --mcp`
+if `@tehtu/cli` is installed globally):
 
 ```sh
-# Obtain an MCP OAuth token using the public tehtu-device client
-tehtu auth device --mcp
+# Obtain an MCP OAuth token over SSH/containers (no native binary required)
+npx -y @tehtu/cli@latest auth device --mcp
+```
 
-# Or mint and save a scoped company API key for the Tehtu CLI
+If you also use the signed native `tehtu` CLI for accounting automation and
+company API keys, install it without OS security warnings via Homebrew or
+winget (or checksum-verified scripts in the
+[CLI install guide](https://docs.tehtu.com/CLI_INSTALL)):
+
+```sh
+# macOS and Linux (Apple Developer ID signed & notarized on macOS)
+brew install tehtu/tap/tehtu
+
+# Windows (Authenticode signed)
+winget install Tehtu.CLI
+
+# Mint and save a scoped company API key for the native Tehtu CLI
 tehtu auth device
 ```
 
-Both flows work with Google SSO, passkeys, email codes, and password + 2FA; see
+Because `@tehtu/cli` exposes `tehtu-setup` rather than `tehtu`, both binaries
+coexist cleanly on `PATH`.
+
+Both device-code flows work with Google SSO, passkeys, email codes, and
+password + 2FA; see
 [Headless and terminal device sign-in](https://docs.tehtu.com/CLAUDE_GUIDE#headless-and-terminal-device-sign-in)
 and the [CLI install guide](https://docs.tehtu.com/CLI_INSTALL).
 
