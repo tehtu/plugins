@@ -723,10 +723,10 @@ prepopulated company name), using script-safe JSON escapes (`<` as `\u003c`,
             return mcp.watchTool(cfg.server, tool, input, handler);
           });
         let accessConfirmed = false;
-        let refreshing = false;
+        let refreshing = true;
         let invalidating = false;
         const LIST_COMPANIES_TOKEN = "list_companies";
-        const pendingRefresh = new Set();
+        const pendingRefresh = new Set([LIST_COMPANIES_TOKEN, ...sectionNodes]);
 
         const finishRefresh = () => {
           pendingRefresh.clear();
@@ -821,7 +821,6 @@ prepopulated company name), using script-safe JSON escapes (`<` as `\u003c`,
           });
         };
 
-        refreshBtn.disabled = false;
         refreshBtn.addEventListener("click", () => {
           if (refreshing) return;
           refreshing = true;
