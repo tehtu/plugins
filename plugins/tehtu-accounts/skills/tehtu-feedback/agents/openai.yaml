@@ -1,0 +1,6 @@
+interface:
+  display_name: "Send Tehtu Feedback"
+  short_description: "Submit PII-scrubbed, user-approved Tehtu connector feedback"
+
+policy:
+  allow_implicit_invocation: true
