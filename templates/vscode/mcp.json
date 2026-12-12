@@ -1,0 +1,8 @@
+{
+  "servers": {
+    "tehtu-accounts": {
+      "type": "http",
+      "url": "https://tehtu.app/mcp"
+    }
+  }
+}

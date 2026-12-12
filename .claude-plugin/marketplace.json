@@ -1,7 +1,7 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
   "name": "tehtu",
-  "description": "Official Tehtu Accounts plugins for Estonian company bookkeeping in Claude, Codex, and Google Antigravity.",
+  "description": "Official Tehtu Accounts plugins for Estonian company bookkeeping across AI agent harnesses and MCP clients.",
   "version": "1.0.0",
   "owner": {
     "name": "OÜ HMB tech",

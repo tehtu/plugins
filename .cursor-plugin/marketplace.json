@@ -1,0 +1,34 @@
+{
+  "name": "tehtu",
+  "owner": {
+    "name": "OÜ HMB tech",
+    "url": "https://tehtu.com"
+  },
+  "metadata": {
+    "description": "Official Tehtu Accounts plugins for Estonian company bookkeeping across AI agent harnesses and MCP clients.",
+    "version": "1.0.0"
+  },
+  "plugins": [
+    {
+      "name": "tehtu-accounts",
+      "source": "./plugins/tehtu-accounts",
+      "description": "Estonian bookkeeping in Tehtu Accounts: company setup, bookkeeping migration, live and snapshot financial reports, draft invoices, offers, bank matching, expenses, KMD VAT return checks, and connector feedback.",
+      "version": "0.5.5",
+      "category": "productivity",
+      "tags": [
+        "accounting",
+        "bookkeeping",
+        "estonia",
+        "tehtu",
+        "mcp",
+        "invoicing",
+        "vat",
+        "kmd",
+        "reports",
+        "balance sheet",
+        "cash flow",
+        "migration"
+      ]
+    }
+  ]
+}
