@@ -115,6 +115,19 @@ Skip steps the company does not need:
    missing (the default chart has no input VAT account), ask which code the
    accountant uses, then use `prepare_ledger_account` and `create_account`
    (accounts are only added).
+   If the user asks about depreciation or expects fixed assets, use
+   `get_setup_status.fixed_asset_policy_guidance` to answer or offer one short
+   question. Keep this optional and continue setup if declined or irrelevant.
+   Help draft a policy covering materiality and the capitalisation threshold,
+   useful life based on actual use, residual value, consumption pattern,
+   available-for-use date and year-end review. Illustrative lives are not
+   defaults. Management makes the final decision and documents the policy;
+   these tools do not store or apply a company fixed-asset policy.
+   Only after that decision, and when the user requests an actual asset, use
+   listed fixed-asset tools with approved values and their confirmation flow,
+   or hand off to the fixed asset register in Tehtu. Tehtu supports monthly
+   straight-line depreciation; if the chosen pattern needs another method,
+   hand off to the accountant rather than silently changing the policy.
 4. **Bank accounts and bank feed hand-off:** `list_bank_accounts`, then
    `prepare_bank_account` and `create_bank_account` (IBAN, bank name, BIC, EUR,
    and an active ASSET ledger account; created active, never default). Live bank
