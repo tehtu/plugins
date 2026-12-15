@@ -118,6 +118,22 @@ payment record exists yet (if `EXISTING_PAYMENT_CANDIDATE` is reported, use
   `matched_payment_id` identifies a payment, whose allocation still needs
   checking. Neither `MATCHED` nor an invoice posting journal proves the invoice
   is paid. An invoice can remain unpaid while the bank row is matched.
+- When `duplicate_match` is returned, explain the original transaction, existing
+  payment, journal and invoices. This statement row shares the settlement. Do
+  not create another payment or posting. `automatic: false` means automatic
+  linking of that pair was suppressed; manual selection remains possible.
+- For a verified wrong link, call `prepare_bank_link_removal`, present the
+  exact expected payment or journal line and unchanged-ledger preview, then
+  call `remove_bank_link` only with the returned `commit_arguments`, a
+  correction reason and explicit approval (`confirmed: true`). This approval
+  is required in every connection mode. A changed link requires a new review;
+  an unknown outcome requires inspecting the row or replaying the exact call.
+  After removal, review the correct existing payment or journal candidate.
+- To reject a duplicate proposal without linking it, use the reviewed
+  `find_bank_journal_line` arguments with `link_bank_journal_line` and
+  `dismiss_duplicate: true`, after approval. `DISMISS_DUPLICATE` suppresses
+  automatic linking only. It leaves the row unmatched, allows manual linking
+  and changes no payment, invoice balance or ledger entry.
 - Explain the previous journal separately from payment evidence: the invoice
   posting records the sale or purchase and AR/AP; a settlement clears it.
   Report journal reference, date, status, account and gross amount only when
