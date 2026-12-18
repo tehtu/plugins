@@ -20,7 +20,7 @@ records, not accounting entries. Never supply an offer number: Tehtu assigns it.
   both), notes and every line (description, quantity, unit, unit price, discount
   and user-stated VAT rate as decimal strings; never guess VAT). For
   `update_draft_offer`, read with `get_offer` first, show changing fields and
-  the full replacement `lines` if supplied (line IDs change on every save).
+  the full replacement `lines` if supplied. Replacing lines changes their IDs.
   After exact approval call with `confirmed=true`. Both leave the offer a
   **DRAFT**. On `OFFER_NOT_DRAFT` or `DRAFT_NOT_ROUND_TRIPPABLE` stop and point
   to the returned link; on `QUOTE_CHANGED` reread and ask again.
