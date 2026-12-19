@@ -66,21 +66,36 @@ review and marks the intake record `CONVERTED`.
 2. Ask for every detail the assistant would otherwise guess: supplier contact
    (name and ID), supplier invoice number when absent (or omit
    `supplier_invoice_number` to keep the stored extracted value verbatim), issue
-   date, due date, accounting date, and every line (plain user-confirmed
-   description string, quantity, unit price, discount percent, user-chosen VAT
-   rate, account). Decimal strings; never guess VAT.
+   date, due date, accounting date (for EU goods under KMS § 11(2), the supplier
+   invoice date or the 15th of the month after dispatch), and every line (plain
+   user-confirmed description string, quantity, unit price, discount percent,
+   user-chosen VAT rate, optional `vat_treatment` of `STANDARD` or
+   `REVERSE_CHARGE`, explicit `vat_code` when `REVERSE_CHARGE`, and account).
+   Decimal strings; never guess VAT or invent a reverse-charge code. Valid
+   `vat_code` values are `EE-RC-SVC-EU` (EU service, KMD row 6),
+   `EE-RC-SVC-NONEU` (non-EU service, row 7), `EE-RC-GOODS-EU` (EU goods for
+   100% business use, rows 6 and 6.1), and `EE-RC-FA-EU` (EU fixed asset for
+   100% business use, excluding passenger cars, rows 5.2, 6 and 6.1).
 3. Call `prepare_purchase_draft` with `expected_version` and
    `source_revision_id`. Show company, document (file name and ID), supplier,
-   supplier invoice number, dates, **EUR**, every line with VAT rate and
-   account, net, VAT, and gross. When `vat_correction` is present, follow
-   `tehtu-invoice-vat-mismatch`. Say the result is an unposted, unpaid draft.
-4. Ask two separate questions: (1) whether the document's VAT is standard VAT at
-   the rates shown (reverse charge or exempt stays in Tehtu), and (2) approval
-   of the exact preview. Set `standard_vat_confirmed=true` and `confirmed=true`
-   only after separate yes answers.
+   supplier invoice number, dates, **EUR**, every line with VAT treatment,
+   `vat_code` (when reverse charge), VAT rate and account, net, VAT, and gross.
+   When `vat_correction` is present, follow `tehtu-invoice-vat-mismatch`. Say
+   the result is an unposted, unpaid draft.
+4. Ask two separate questions: (1) for `STANDARD` lines, whether the document's
+   VAT is standard VAT at the rates shown (`standard_vat_confirmed=true`), OR
+   for `REVERSE_CHARGE` lines, explicit confirmation of reverse-charge treatment
+   and the exact `vat_code` shown (`reverse_charge_confirmed=true`; exempt,
+   margin-scheme, passenger-car or partial-deduction purchases stay in Tehtu),
+   and (2) approval of the exact preview (`confirmed=true`). Set the two
+   booleans only after separate yes answers.
 5. Call `create_purchase_draft` with the preview's arguments, `preview_sha256`,
    both confirmations, and optional `reason`. Report draft invoice ID, `DRAFT`,
-   `posted: false`, `paid: false`, and `already_converted` if true.
+   `posted: false`, `paid: false`, and `already_converted` if true. When the
+   purchase is a fixed asset (`EE-RC-FA-EU`), remind the user to post the draft
+   in Tehtu and optionally register the asset with `create_fixed_asset` (using
+   the net cost excluding VAT), `link_asset_purchase_document`, and
+   `activate_fixed_asset`.
 6. On `DOCUMENT_CHANGED` reread and ask again; on `PREVIEW_STALE` or
    `REVIEW_NOT_MATCHED` prepare again; on `SUPPLIER_INVOICE_NUMBER_MISSING` ask
    for the number. After an uncertain outcome, check `get_expense_document` and
