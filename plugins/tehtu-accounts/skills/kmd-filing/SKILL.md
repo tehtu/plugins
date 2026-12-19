@@ -26,9 +26,11 @@ send in Tehtu, with a passkey or a fresh sign-in.
    month (`YYYY-MM`).
 2. Call `filing_readiness` and `filing_preview` in parallel in the same turn,
    passing `tenant_id`, `filing_type: "KMD"`, and `period` to both. Show the
-   person the output and input VAT totals exactly as returned, and every blocker
-   in Tehtu's words. If either call fails or times out, report the error plainly
-   and never invent or zero missing VAT figures.
+   person the output and input VAT totals (including information rows 5.2, 6,
+   6.1 and 7 when present for reverse-charged EU goods, fixed assets or foreign
+   services) exactly as returned, and every blocker in Tehtu's words. If either
+   call fails or times out, report the error plainly and never invent or zero
+   missing VAT figures.
 3. When `machine_available` is true and assistant sending is not being used,
    give the person `machine.approval_url` (or `approval_url` from
    `filing_kmd_status`): there they review the figures, lock the return, and
