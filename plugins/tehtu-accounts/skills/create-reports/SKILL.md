@@ -1,13 +1,13 @@
 ---
 name: create-reports
-description: Generate Tehtu Accounts financial reports (trial balance, balance sheet, income statement, cash flow), account balances, overdue receivables summaries, and report-balance provenance traces, and present them as interactive live or snapshot HTML Claude Artifacts, clean chat tables, or local files, with optional scheduled Artifact refreshes. Use when the user invokes /create-reports or asks for a P&L, balance sheet, cash flow, trial balance, financial health summary, overdue receivables, account balance, or to trace where a report figure comes from.
-compatibility: Requires the connected Tehtu Accounts MCP tools (`list_companies`, `generate_report`, `get_account_balance`, `list_invoices`, `get_chart_of_accounts`; optional `report_trace` tools for provenance drills). Live Artifacts require Tehtu Accounts connected on claude.ai with artifact connectors enabled; otherwise reports render as snapshot Artifacts, chat tables, or local files. Cowork scheduled tasks are optional.
+description: Generate Tehtu Accounts financial reports (trial balance, balance sheet, income statement, cash flow), account balances, overdue receivables summaries, and report-balance provenance traces, and present them as interactive live HTML artifacts, static HTML snapshots, clean chat tables, or local files, with optional scheduled report refreshes. Use when the user asks for a P&L, balance sheet, cash flow, trial balance, financial health summary, overdue receivables, account balance, to trace where a report figure comes from, or runs the create-reports skill.
+compatibility: Requires the connected Tehtu Accounts MCP tools (`list_companies`, `generate_report`, `get_account_balance`, `list_invoices`, `get_chart_of_accounts`; optional `report_trace` tools for provenance drills). Live HTML artifacts require a host that supports MCP connector calls inside interactive HTML artifacts; otherwise reports render as static HTML snapshots, chat tables, or local files. Host scheduled tasks are optional.
 ---
 
 # Create Tehtu financial reports
 
 Build accurate, grounded financial reports from Tehtu Accounts and present them
-as a Claude Artifact (using `references/report-snapshot-template.md`), a concise table in
+as an interactive HTML artifact (using `references/report-snapshot-template.md`), a concise table in
 chat, or a local file. Report tools only read; never run write tools from this
 skill.
 
@@ -62,13 +62,14 @@ skill.
 
 ## 2. Choose presentation format
 
-- **Live Claude Artifact (when the user wants a live or always-up-to-date
-  dashboard and the host supports Artifact MCP connector calls):**
+- **Live HTML artifact (when the user wants a live or always-up-to-date
+  dashboard and the host supports MCP connector calls inside interactive HTML
+  artifacts):**
   read `references/live-artifact.md` first and build from
   `references/live-report-template.md`, embedding only configuration (never precomputed
   figures) inside `<script id="live-report-config" type="application/json">`.
-- **Snapshot Claude Artifact (default when the host supports HTML Artifacts and
-  live connector Artifacts are not requested or unavailable):**
+- **Static HTML snapshot artifact (default when the host supports HTML artifacts
+  and live connector artifacts are not requested or unavailable):**
   1. Build a self-contained HTML page from `references/report-snapshot-template.md`,
      **mapping** the exact values returned by Tehtu into the template's
      `<script id="report-data" type="application/json">` schema (do not drop an
@@ -87,8 +88,8 @@ skill.
      refreshes Tehtu data. State the exact date/time snapshot basis clearly.
   3. Keep the full row-level table inside the Artifact and write a short 3 to 5
      line summary of the headline figures in chat.
-- **Chat table (when Artifacts are unavailable, such as Claude Code in a
-  terminal, or when the user asks for chat output):** show a compact Markdown
+- **Chat table (when HTML artifacts are unavailable, such as in a terminal
+  host, or when the user asks for chat output):** show a compact Markdown
   table with company, period/date basis, currency, headline totals, and key
   lines.
 - **Local file:** write clean HTML (from `references/report-snapshot-template.md`), CSV, or
@@ -98,8 +99,9 @@ skill.
 
 After delivering the report, offer **one** helpful next step relevant to the
 numbers (for example: tracing an unusual account balance with `report_trace`,
-inspecting overdue invoices, or checking unmatched bank rows with
-`/tehtu-accounts:bank-matching`).
+inspecting overdue invoices, or checking unmatched bank rows with the
+`bank-matching` skill).
 
-If the user asks to refresh a report Artifact automatically on a schedule (daily
-or weekly in Claude Cowork), read `references/scheduled-updates.md` first.
+If the user asks to refresh a report automatically on a schedule (daily or
+weekly on a host that supports scheduled tasks), read
+`references/scheduled-updates.md` first.
