@@ -28,10 +28,16 @@ send in Tehtu, with a passkey or a fresh sign-in.
    the `period`. Show the person the output and input VAT totals (including
    information rows 5.2, 6, 6.1 and 7 when present for reverse-charged EU goods,
    fixed assets or foreign services) exactly as returned, and every blocker in
-   Tehtu's words.
+   Tehtu's words. If `filing_readiness` or `filing_preview` returns a
+   `KMD_UNCLASSIFIED_ZERO_TAX_IMPORT` blocker, highlight it prominently together
+   with the affected invoice targets returned by Tehtu, and direct the filer to
+   classify those imported `vat_rate=0` lines as `EXEMPT` (KMD row 8) or
+   `ZERO_RATED` (KMD row 3) in Tehtu before locking or sending KMD—never guess
+   the classification or adjust VAT figures yourself.
 3. When `machine_available` is true and assistant sending is not being used,
    give the person `machine.approval_url` (or `approval_url` from
-   `filing_kmd_status`): there they review the figures, lock the return, and
+   `filing_kmd_status`): there they resolve any blockers (including
+   `KMD_UNCLASSIFIED_ZERO_TAX_IMPORT`), review the figures, lock the return, and
    approve the send in Tehtu. The link is not an approval. When
    `machine_available` is false, skip the link and go to step 5.
 4. Afterwards read `filing_kmd_status` for the month and report the latest
