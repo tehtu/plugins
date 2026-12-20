@@ -94,7 +94,7 @@ plugin.
 
 - **Tehtu website and app:** [tehtu.com](https://tehtu.com) · [Sign up / Sign in](https://tehtu.app/login?register=1)
 - **Plugin setup guide:** [plugins/tehtu-accounts/SETUP.md](plugins/tehtu-accounts/SETUP.md) · [Plugin README](plugins/tehtu-accounts/README.md)
-- **Claude and Codex guide:** [docs.tehtu.com/CLAUDE_GUIDE](https://docs.tehtu.com/CLAUDE_GUIDE) ([Estonian](https://docs.tehtu.com/et/CLAUDE_GUIDE))
+- **AI agent connector guide:** [docs.tehtu.com/AGENT_GUIDE](https://docs.tehtu.com/AGENT_GUIDE) ([Estonian](https://docs.tehtu.com/et/AGENT_GUIDE))
 - **MCP tools reference:** [docs.tehtu.com/MCP_TOOLS](https://docs.tehtu.com/MCP_TOOLS) ([Estonian](https://docs.tehtu.com/et/MCP_TOOLS))
 - **Getting started with an AI agent:** [docs.tehtu.com/GETTING_STARTED](https://docs.tehtu.com/GETTING_STARTED) ([Estonian](https://docs.tehtu.com/et/GETTING_STARTED))
 - **Accounting recipes:** [docs.tehtu.com/RECIPES](https://docs.tehtu.com/RECIPES) ([Estonian](https://docs.tehtu.com/et/RECIPES))

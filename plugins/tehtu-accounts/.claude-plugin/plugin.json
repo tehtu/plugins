@@ -28,6 +28,6 @@
   "icon": "./.claude-plugin/icon.png",
   "privacyPolicyUrl": "https://tehtu.com/privacy",
   "termsOfServiceUrl": "https://tehtu.com/terms",
-  "documentationUrl": "https://docs.tehtu.com/CLAUDE_GUIDE",
+  "documentationUrl": "https://docs.tehtu.com/AGENT_GUIDE",
   "supportUrl": "https://docs.tehtu.com/FAQ"
 }

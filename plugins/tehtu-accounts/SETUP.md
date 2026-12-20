@@ -52,7 +52,7 @@ snapshots (`references/report-snapshot-template.md`) or Markdown tables.
 
 ### Google Antigravity (AGY)
 
-Follow the [Google Antigravity setup guide](https://docs.tehtu.com/CLAUDE_GUIDE#google-antigravity)
+Follow the [Google Antigravity setup guide](https://docs.tehtu.com/AGENT_GUIDE#google-antigravity)
 to install this plugin from the `tehtu/plugins` repository.
 
 After installing, open **Settings → Customizations → Installed MCP Servers**
@@ -108,7 +108,7 @@ tehtu auth device
 ```
 
 Both flows work with Google SSO, passkeys, email codes, and password + 2FA; see
-[Headless and terminal device sign-in](https://docs.tehtu.com/CLAUDE_GUIDE#headless-and-terminal-device-sign-in)
+[Headless and terminal device sign-in](https://docs.tehtu.com/AGENT_GUIDE#headless-and-terminal-device-sign-in)
 and the [CLI install guide](https://docs.tehtu.com/CLI_INSTALL).
 
 ## Available commands and skills
