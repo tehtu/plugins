@@ -1,11 +1,14 @@
-# Live report Artifact HTML template
+# Live report MCP App HTML template (`ui://`)
 
-Use the complete self-contained HTML document below when building a live Claude
-Artifact for Tehtu Accounts. Replace only the JSON inside
-`<script id="live-report-config" type="application/json">` following
+Use the complete self-contained HTML document below as the MCP Apps
+(`io.modelcontextprotocol/ui`) `ui://` view for Tehtu Accounts live financial
+reports. When embedding initial configuration inside
+`<script id="live-report-config" type="application/json">`, follow
 `references/live-artifact.md` (never embed rows, totals, balances, or a
 prepopulated company name), using script-safe JSON escapes (`<` as `\u003c`,
 `>` as `\u003e`, `&` as `\u0026`, U+2028 as `\u2028`, and U+2029 as `\u2029`).
+The view also accepts configuration dynamically from the MCP Apps host via
+`ui/notifications/tool-input`.
 
 ```html
 <!DOCTYPE html>
@@ -219,8 +222,7 @@ prepopulated company name), using script-safe JSON escapes (`<` as `\u003c`,
   </div>
 
   <!--
-    Live Artifact configuration only. Set "server" to the exact Tehtu Accounts
-    connector display name shown by the Artifact tool (typically "Tehtu Accounts").
+    MCP Apps (io.modelcontextprotocol/ui) live report configuration only.
     Never embed rows, totals, balances, or company names meant to stay hidden
     before access verification: the company name is displayed only after
     list_companies confirms access to tenant_id. Escape '<' as \u003c, '>' as
@@ -228,7 +230,6 @@ prepopulated company name), using script-safe JSON escapes (`<` as `\u003c`,
   -->
   <script id="live-report-config" type="application/json">
     {
-      "server": "Tehtu Accounts",
       "tenant_id": "00000000-0000-4000-8000-000000000000",
       "title": "Financial Health Report",
       "currency": "EUR",
@@ -256,7 +257,11 @@ prepopulated company name), using script-safe JSON escapes (`<` as `\u003c`,
       const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
       const PERIOD_REPORTS = new Set(["income_statement", "cash_flow"]);
       const ASOF_REPORTS = new Set(["trial_balance", "balance_sheet"]);
+      const ALLOWED_TOOLS = new Set(["list_companies", "generate_report"]);
       const FORBIDDEN_KEYS = ["rows", "totals", "kpis", "accounts", "assets", "revenue", "expenses"];
+      const MCP_APPS_PROTOCOL_VERSION = "2026-01-26";
+      const RPC_TIMEOUT_MS = 15000;
+      const INIT_TIMEOUT_MS = 8000;
 
       function el(tag, className, text) {
         const node = document.createElement(tag);
@@ -386,7 +391,9 @@ prepopulated company name), using script-safe JSON escapes (`<` as `\u003c`,
         for (const bad of FORBIDDEN_KEYS) {
           if (bad in cfg) return "Live config must not embed precomputed field: " + bad;
         }
-        if (typeof cfg.server !== "string" || !cfg.server.trim()) return "Missing MCP connector display name.";
+        if ("server" in cfg && (typeof cfg.server !== "string" || !cfg.server.trim())) {
+          return "Optional server label must be a non-empty string.";
+        }
         if (typeof cfg.tenant_id !== "string" || !UUID_RE.test(cfg.tenant_id)) return "Missing valid tenant_id UUID.";
         if (!Array.isArray(cfg.sections) || cfg.sections.length === 0) return "At least one report section is required.";
         for (const s of cfg.sections) {
@@ -404,30 +411,169 @@ prepopulated company name), using script-safe JSON escapes (`<` as `\u003c`,
         if (Array.isArray(result.content)) {
           for (const item of result.content) {
             if (item && item.type === "text" && typeof item.text === "string") {
-              try { return parseExactJson(item.text); } catch { return null; }
+              try { return parseExactJson(item.text); } catch { /* try next item */ }
             }
           }
         }
+        if (result.structuredContent !== undefined) return result.structuredContent;
         if (result.payload !== undefined) return result.payload;
         return null;
       }
 
+      function extractErrorText(result) {
+        if (result && Array.isArray(result.content)) {
+          const texts = result.content
+            .filter((item) => item && item.type === "text" && typeof item.text === "string")
+            .map((item) => item.text.trim())
+            .filter(Boolean);
+          if (texts.length > 0) return texts.join(" ");
+        }
+        return "The Tehtu Accounts tool returned an error.";
+      }
+
+      function normalizeErrorCode(err) {
+        if (!err || typeof err !== "object") return "unknown";
+        if (err.data && typeof err.data.code === "string" && err.data.code) return err.data.code;
+        if (typeof err.code === "string" && err.code) return err.code;
+        if (typeof err.code === "number") {
+          if (err.code === -32601) return "mcp_unavailable";
+          return "rpc_" + String(err.code);
+        }
+        return "unknown";
+      }
+
       function describeError(err) {
-        const code = err && typeof err.code === "string" && err.code ? err.code : "unknown";
+        const code = normalizeErrorCode(err);
         switch (code) {
           case "mcp_unavailable":
           case "not_granted":
           case "capability_disabled":
           case "capability_removed":
-            return { code, title: "Live connector calls are not enabled", msg: "Connect Tehtu Accounts under Settings > Connectors and turn on artifact connectors in Settings > Capabilities." };
+            return {
+              code,
+              title: "Interactive MCP Apps host is unavailable",
+              msg: "Open this report in an MCP host that supports MCP Apps (io.modelcontextprotocol/ui) with Tehtu Accounts connected, or ask your assistant for a static HTML snapshot or Markdown table."
+            };
           case "server_not_connected":
           case "needs_reauth":
-            return { code, title: "Tehtu Accounts is not connected", msg: "Connect or reconnect Tehtu Accounts under Settings > Connectors, then click Refresh." };
+          case "unauthorized":
+            return {
+              code,
+              title: "Tehtu Accounts is not connected",
+              msg: "Connect or re-authenticate your Tehtu Accounts MCP connection in your host's MCP settings, then click Refresh."
+            };
           case "tenant_mismatch":
-            return { code, title: "Company access unavailable", msg: "The active Tehtu connection does not include the company pinned in this report." };
+            return {
+              code,
+              title: "Company access unavailable",
+              msg: "The active Tehtu connection does not include the company pinned in this report."
+            };
+          case "blocked_by_policy":
+          case "approval_required":
+          case "not_in_manifest":
+          case "tool_not_allowed":
+            return {
+              code,
+              title: "Tehtu tool call was blocked",
+              msg: "Your host or workspace policy blocked the read-only Tehtu MCP tool call. Approve read-only access for Tehtu Accounts or request a static snapshot instead."
+            };
           default:
-            return { code, title: "Could not load Tehtu report", msg: (err && err.message) ? String(err.message) : "Unexpected error." };
+            return {
+              code,
+              title: "Could not load Tehtu report",
+              msg: (err && err.message) ? String(err.message) : "Unexpected error."
+            };
         }
+      }
+
+      // Standard MCP Apps (io.modelcontextprotocol/ui) JSON-RPC 2.0 postMessage bridge.
+      function createMcpAppsClient(onToolInput) {
+        let nextId = 1;
+        const pending = new Map();
+        let initialized = false;
+
+        function postToHost(message) {
+          window.parent.postMessage(message, "*");
+        }
+
+        function onMessage(event) {
+          if (event.source !== window.parent) return;
+          const msg = event.data;
+          if (!msg || typeof msg !== "object" || msg.jsonrpc !== "2.0") return;
+
+          if (Object.prototype.hasOwnProperty.call(msg, "id") && pending.has(msg.id)) {
+            const entry = pending.get(msg.id);
+            pending.delete(msg.id);
+            clearTimeout(entry.timer);
+            if (msg.error) {
+              entry.reject(msg.error);
+            } else {
+              entry.resolve(msg.result);
+            }
+            return;
+          }
+
+          if (msg.method === "ui/notifications/tool-input" && msg.params && typeof onToolInput === "function") {
+            const args = msg.params.arguments !== undefined ? msg.params.arguments : msg.params;
+            onToolInput(args);
+          }
+        }
+
+        window.addEventListener("message", onMessage);
+
+        function sendRequest(method, params, timeoutMs) {
+          return new Promise((resolve, reject) => {
+            if (!window.parent || window.parent === window) {
+              reject({ code: "mcp_unavailable", message: "No MCP Apps host parent frame detected." });
+              return;
+            }
+            const id = nextId++;
+            const timer = setTimeout(() => {
+              if (!pending.has(id)) return;
+              pending.delete(id);
+              reject({
+                code: method === "ui/initialize" ? "mcp_unavailable" : "request_timeout",
+                message: method === "ui/initialize"
+                  ? "No MCP Apps host responded to ui/initialize."
+                  : "Timed out waiting for host response to " + method + "."
+              });
+            }, timeoutMs || RPC_TIMEOUT_MS);
+            pending.set(id, { resolve, reject, timer });
+            postToHost({ jsonrpc: "2.0", id, method, params: params || {} });
+          });
+        }
+
+        function sendNotification(method, params) {
+          if (!window.parent || window.parent === window) return;
+          postToHost({ jsonrpc: "2.0", method, params: params || {} });
+        }
+
+        async function initialize() {
+          if (initialized) return;
+          await sendRequest("ui/initialize", {
+            appInfo: { name: "tehtu-accounts-live-report", version: "1.0.0" },
+            appCapabilities: {},
+            protocolVersion: MCP_APPS_PROTOCOL_VERSION
+          }, INIT_TIMEOUT_MS);
+          initialized = true;
+          sendNotification("ui/notifications/initialized", {});
+        }
+
+        function callTool(name, args) {
+          if (!ALLOWED_TOOLS.has(name)) {
+            return Promise.reject({ code: "tool_not_allowed", message: "Disallowed tool: " + String(name) });
+          }
+          return sendRequest("tools/call", { name, arguments: args || {} }, RPC_TIMEOUT_MS);
+        }
+
+        function notifySize() {
+          if (!initialized) return;
+          const height = document.documentElement ? document.documentElement.scrollHeight : 0;
+          const width = document.documentElement ? document.documentElement.scrollWidth : 0;
+          if (height > 0) sendNotification("ui/notifications/size-changed", { width, height });
+        }
+
+        return { initialize, callTool, notifySize };
       }
 
       const scrollCleanups = new WeakMap();
@@ -618,279 +764,255 @@ prepopulated company name), using script-safe JSON escapes (`<` as `\u003c`,
 
       async function boot() {
         const app = document.getElementById("app");
-        let cfg;
+        let activeCfg;
         try {
-          cfg = JSON.parse(document.getElementById("live-report-config").textContent || "");
+          activeCfg = JSON.parse(document.getElementById("live-report-config").textContent || "");
         } catch (err) {
           renderFatal("Invalid live report configuration", String(err.message || err), "config_unreadable");
           return;
         }
-        const cfgErr = validateConfig(cfg);
+        const cfgErr = validateConfig(activeCfg);
         if (cfgErr) {
           renderFatal("Invalid live report configuration", cfgErr, "config_invalid");
           return;
         }
 
-        const currency = cfg.currency || "EUR";
-        // Never render any company name before list_companies confirms access to tenant_id.
-        const companyEl = el("div", "eyebrow", "Tehtu Accounts");
-        const fetchedEl = el("div", "meta", "Connecting to Tehtu Accounts...");
-        const refreshBtn = el("button", "", "Refresh");
-        refreshBtn.type = "button";
-        refreshBtn.disabled = true;
-        const printBtn = el("button", "secondary", "Print / Save PDF");
-        printBtn.type = "button";
-        printBtn.addEventListener("click", () => window.print());
-
-        const header = el("header");
-        const left = el("div");
-        left.appendChild(companyEl);
-        left.appendChild(el("h1", "", cfg.title || "Live Financial Report"));
-        left.appendChild(fetchedEl);
-        const actions = el("div", "actions");
-        actions.appendChild(refreshBtn);
-        actions.appendChild(printBtn);
-        header.appendChild(left);
-        header.appendChild(actions);
-
-        const sectionNodes = cfg.sections.map((sc, idx) => {
-          const block = el("section", "report-block");
-          block.setAttribute("aria-busy", "true");
-          const headingId = "section-heading-" + idx;
-          const h2 = el("h2", "", sc.heading || sc.report_type);
-          h2.id = headingId;
-          block.appendChild(h2);
-          block.setAttribute("aria-labelledby", headingId);
-          const body = el("div");
-          body.appendChild(stateBox("", "Loading from Tehtu Accounts...", sc.period_label || ""));
-          block.appendChild(body);
-          return { sc, idx, headingId, block, body, key: null, unsub: null, gen: 0, loading: true, failed: false };
-        });
-
-        const announceCompletion = () => {
-          if (sectionNodes.some((s) => s.loading)) return;
-          const failures = sectionNodes.filter((s) => s.failed).length;
-          announceStatus(failures === sectionNodes.length ? "Report update failed."
-            : (failures ? "Report partially updated." : "Report updated."));
-        };
-
-        const replaceSection = (s, content, failed = true) => {
-          replaceContent(s.body, content);
-          s.loading = false;
-          s.failed = failed;
-          s.block.setAttribute("aria-busy", "false");
-          announceCompletion();
-        };
-
-        const renderSectionError = (title, message, code) => {
-          sectionNodes.forEach((s, idx) => {
-            replaceContent(s.body, stateBox("error", title, message, code, idx === 0 ? undefined : { role: null }));
-            s.loading = false;
-            s.failed = true;
-            s.block.setAttribute("aria-busy", "false");
-          });
-          announceCompletion();
-        };
-
-        const main = el("main");
-        sectionNodes.forEach((s) => main.appendChild(s.block));
-        (cfg.notes || []).forEach((n) => main.appendChild(stateBox("warn", "Note", n)));
-
-        const footer = el("footer");
-        footer.appendChild(el("span", "", "Live report fetched via the configured Tehtu Accounts connector."));
-        footer.appendChild(el("span", "", "Currency: " + currency));
-
-        app.replaceChildren(header, main, footer);
-        announceStatus("Loading report from Tehtu Accounts...");
-
-        let mcp = null;
-        try {
-          mcp = window.claude && typeof window.claude.use === "function" ? await window.claude.use("mcp") : null;
-        } catch (err) {
-          const d = describeError(err);
-          renderSectionError(d.title, d.msg, d.code);
-          return;
-        }
-        if (!mcp) {
-          const d = describeError({ code: "mcp_unavailable" });
-          renderSectionError(d.title, d.msg, d.code);
-          return;
-        }
-
-        const watch = (tool, input, handler, shouldStart) =>
-          Promise.resolve().then(() => {
-            if (typeof shouldStart === "function" && !shouldStart()) return null;
-            return mcp.watchTool(cfg.server, tool, input, handler);
-          });
-        let accessConfirmed = false;
+        let loadGen = 0;
         let refreshing = false;
-        let invalidating = false;
-        const LIST_COMPANIES_TOKEN = "list_companies";
-        const pendingRefresh = new Set();
+        let ui = null;
+        let client = null;
 
-        const finishRefresh = () => {
-          pendingRefresh.clear();
-          // Watch callbacks can settle before invalidate's promise does.
-          if (invalidating) return;
-          refreshing = false;
-          refreshBtn.disabled = false;
-        };
-
-        const settleRefresh = (token) => {
-          if (!refreshing) return;
-          pendingRefresh.delete(token);
-          if (pendingRefresh.size === 0) finishRefresh();
-        };
-
-        const sectionInput = (sc) => {
-          const resolved = resolveDates(sc);
-          const input = Object.assign({ tenant_id: cfg.tenant_id, report_type: sc.report_type }, resolved);
-          return { resolved, input, key: JSON.stringify(input) };
-        };
-
-        const stopSection = (s) => {
-          s.gen += 1;
-          s.key = null;
-          if (typeof s.unsub === "function") {
-            try { s.unsub(); } catch { /* already unsubscribed */ }
-            s.unsub = null;
-          }
-        };
-
-        const stopStaleSections = () => {
-          sectionNodes.forEach((s) => {
-            if (sectionInput(s.sc).key !== s.key) stopSection(s);
-          });
-        };
-
-        const stopReports = () => {
-          sectionNodes.forEach(stopSection);
-        };
-
-        const syncReports = () => {
-          if (!accessConfirmed) return;
-          sectionNodes.forEach((s) => {
-            const { resolved, input, key: nextKey } = sectionInput(s.sc);
-            if (nextKey === s.key) return;
-            stopSection(s);
-            const gen = s.gen;
-            s.key = nextKey;
-            s.loading = true;
-            s.failed = false;
-            s.block.setAttribute("aria-busy", "true");
-            watch("generate_report", input, (event) => {
-              if (!accessConfirmed || s.gen !== gen) return;
-              if (!event || typeof event !== "object") return;
-              if (event.type === "error") {
-                const d = describeError(event.error);
-                replaceSection(s, stateBox("error", d.title, d.msg, d.code));
-                settleRefresh(s);
-                return;
-              }
-              if (event.type !== "data") return;
-              if (event.result && event.result.isError) {
-                const d = describeError({ code: "tool_error", message: JSON.stringify(event.result) });
-                replaceSection(s, stateBox("error", d.title, d.msg, d.code));
-                settleRefresh(s);
-                return;
-              }
-              const payload = extractPayload(event.result);
-              if (!payload || typeof payload !== "object") {
-                replaceSection(s, stateBox("error", "Unexpected report response", "generate_report returned no readable JSON.", "unexpected_result"));
-                settleRefresh(s);
-                return;
-              }
-              fetchedEl.textContent = "Live data fetched: " + new Date().toISOString();
-              replaceSection(s, renderReportPayload(s.sc, payload, currency, resolved, s.idx, s.headingId), false);
-              settleRefresh(s);
-            }, () => accessConfirmed && s.gen === gen).then((unsub) => {
-              if (!accessConfirmed || s.gen !== gen) {
-                if (typeof unsub === "function") {
-                  try { unsub(); } catch { /* already unsubscribed */ }
-                }
-                return;
-              }
-              s.unsub = unsub;
-            }).catch((err) => {
-              if (!accessConfirmed || s.gen !== gen) return;
-              s.key = null;
-              const d = describeError(err);
-              replaceSection(s, stateBox("error", d.title, d.msg, d.code));
-              settleRefresh(s);
-            });
-          });
-        };
-
-        refreshBtn.disabled = false;
-        refreshBtn.addEventListener("click", () => {
-          if (refreshing) return;
-          refreshing = true;
-          invalidating = true;
+        function buildShell(cfg) {
+          const currency = cfg.currency || "EUR";
+          // Never render any company name before list_companies confirms access to tenant_id.
+          const companyEl = el("div", "eyebrow", "Tehtu Accounts");
+          const fetchedEl = el("div", "meta", "Connecting to Tehtu Accounts...");
+          const refreshBtn = el("button", "", "Refresh");
+          refreshBtn.type = "button";
           refreshBtn.disabled = true;
-          pendingRefresh.clear();
-          pendingRefresh.add(LIST_COMPANIES_TOKEN);
-          sectionNodes.forEach((s) => pendingRefresh.add(s));
+          const printBtn = el("button", "secondary", "Print / Save PDF");
+          printBtn.type = "button";
+          printBtn.addEventListener("click", () => window.print());
+
+          const header = el("header");
+          const left = el("div");
+          left.appendChild(companyEl);
+          left.appendChild(el("h1", "", cfg.title || "Live Financial Report"));
+          left.appendChild(fetchedEl);
+          const actions = el("div", "actions");
+          actions.appendChild(refreshBtn);
+          actions.appendChild(printBtn);
+          header.appendChild(left);
+          header.appendChild(actions);
+
+          const sectionNodes = cfg.sections.map((sc, idx) => {
+            const block = el("section", "report-block");
+            block.setAttribute("aria-busy", "true");
+            const headingId = "section-heading-" + idx;
+            const h2 = el("h2", "", sc.heading || sc.report_type);
+            h2.id = headingId;
+            block.appendChild(h2);
+            block.setAttribute("aria-labelledby", headingId);
+            const body = el("div");
+            body.appendChild(stateBox("", "Loading from Tehtu Accounts...", sc.period_label || ""));
+            block.appendChild(body);
+            return { sc, idx, headingId, block, body, loading: true, failed: false };
+          });
+
+          const announceCompletion = () => {
+            if (sectionNodes.some((s) => s.loading)) return;
+            const failures = sectionNodes.filter((s) => s.failed).length;
+            announceStatus(failures === sectionNodes.length ? "Report update failed."
+              : (failures ? "Report partially updated." : "Report updated."));
+          };
+
+          const replaceSection = (s, content, failed = true) => {
+            replaceContent(s.body, content);
+            s.loading = false;
+            s.failed = failed;
+            s.block.setAttribute("aria-busy", "false");
+            announceCompletion();
+            if (client) client.notifySize();
+          };
+
+          const renderSectionError = (title, message, code) => {
+            fetchedEl.textContent = title;
+            sectionNodes.forEach((s, idx) => {
+              replaceContent(s.body, stateBox("error", title, message, code, idx === 0 ? undefined : { role: null }));
+              s.loading = false;
+              s.failed = true;
+              s.block.setAttribute("aria-busy", "false");
+            });
+            announceCompletion();
+            if (client) client.notifySize();
+          };
+
+          const main = el("main");
+          sectionNodes.forEach((s) => main.appendChild(s.block));
+          (cfg.notes || []).forEach((n) => main.appendChild(stateBox("warn", "Note", n)));
+
+          const footer = el("footer");
+          footer.appendChild(el("span", "", "Live report fetched via Tehtu Accounts MCP App."));
+          footer.appendChild(el("span", "", "Currency: " + currency));
+
+          replaceContent(app, header, main, footer);
+          announceStatus("Loading report from Tehtu Accounts...");
+
+          refreshBtn.addEventListener("click", () => {
+            if (refreshing) return;
+            loadReport(true);
+          });
+
+          return { cfg, currency, companyEl, fetchedEl, refreshBtn, sectionNodes, replaceSection, renderSectionError };
+        }
+
+        async function loadReport(isRefresh) {
+          if (!ui || !client) return;
+          const gen = ++loadGen;
+          const { cfg, currency, companyEl, fetchedEl, refreshBtn, sectionNodes, replaceSection, renderSectionError } = ui;
+          refreshing = true;
+          refreshBtn.disabled = true;
           sectionNodes.forEach((s) => {
             s.loading = true;
             s.failed = false;
             s.block.setAttribute("aria-busy", "true");
           });
-          announceStatus("Refreshing report from Tehtu Accounts...");
-          fetchedEl.textContent = "Refreshing from Tehtu Accounts...";
-          if (accessConfirmed) stopStaleSections();
-          Promise.resolve().then(() => mcp.invalidate(cfg.server)).catch((err) => {
+          if (isRefresh) {
+            announceStatus("Refreshing report from Tehtu Accounts...");
+            fetchedEl.textContent = "Refreshing from Tehtu Accounts...";
+          }
+
+          let companiesResult;
+          try {
+            companiesResult = await client.callTool("list_companies", {});
+          } catch (err) {
+            if (gen !== loadGen) return;
+            companyEl.textContent = "Tehtu Accounts";
             const d = describeError(err);
             renderSectionError(d.title, d.msg, d.code);
-            finishRefresh();
-          }).finally(() => {
-            invalidating = false;
-            if (pendingRefresh.size === 0) finishRefresh();
-          });
-        });
+            refreshing = false;
+            refreshBtn.disabled = false;
+            return;
+          }
+          if (gen !== loadGen) return;
 
-        watch("list_companies", {}, (event) => {
-          if (!event || typeof event !== "object") return;
-          if (event.type === "error") {
-            accessConfirmed = false;
+          if (companiesResult && companiesResult.isError) {
             companyEl.textContent = "Tehtu Accounts";
-            stopReports();
-            const d = describeError(event.error);
+            const d = describeError({ code: "tool_error", message: extractErrorText(companiesResult) });
             renderSectionError(d.title, d.msg, d.code);
-            finishRefresh();
+            refreshing = false;
+            refreshBtn.disabled = false;
             return;
           }
-          if (event.type !== "data") return;
-          const companies = extractPayload(event.result);
+
+          const companies = extractPayload(companiesResult);
           if (!Array.isArray(companies)) {
-            accessConfirmed = false;
             companyEl.textContent = "Tehtu Accounts";
-            stopReports();
             renderSectionError("Unexpected company list", "list_companies returned non-array data.", "unexpected_result");
-            finishRefresh();
+            refreshing = false;
+            refreshBtn.disabled = false;
             return;
           }
+
           const matched = companies.find((c) => c && String(c.id).toLowerCase() === cfg.tenant_id.toLowerCase());
           if (!matched) {
-            accessConfirmed = false;
             companyEl.textContent = "Tehtu Accounts";
-            stopReports();
             const d = describeError({ code: "tenant_mismatch" });
             renderSectionError(d.title, d.msg, d.code);
-            finishRefresh();
+            refreshing = false;
+            refreshBtn.disabled = false;
             return;
           }
-          accessConfirmed = true;
-          if (typeof matched.name === "string" && matched.name) companyEl.textContent = matched.name;
-          syncReports();
-          settleRefresh(LIST_COMPANIES_TOKEN);
-        }).catch((err) => {
-          accessConfirmed = false;
-          companyEl.textContent = "Tehtu Accounts";
-          stopReports();
-          const d = describeError(err);
-          renderSectionError(d.title, d.msg, d.code);
-          finishRefresh();
+
+          if (typeof matched.name === "string" && matched.name) {
+            companyEl.textContent = matched.name;
+          }
+
+          await Promise.all(sectionNodes.map(async (s) => {
+            let resolved;
+            try {
+              resolved = resolveDates(s.sc);
+            } catch (err) {
+              if (gen !== loadGen) return;
+              replaceSection(s, stateBox("error", "Invalid report dates", String(err.message || err), "config_invalid"));
+              return;
+            }
+            const input = Object.assign({ tenant_id: cfg.tenant_id, report_type: s.sc.report_type }, resolved);
+            let result;
+            try {
+              result = await client.callTool("generate_report", input);
+            } catch (err) {
+              if (gen !== loadGen) return;
+              const d = describeError(err);
+              replaceSection(s, stateBox("error", d.title, d.msg, d.code));
+              return;
+            }
+            if (gen !== loadGen) return;
+
+            if (result && result.isError) {
+              const d = describeError({ code: "tool_error", message: extractErrorText(result) });
+              replaceSection(s, stateBox("error", d.title, d.msg, d.code));
+              return;
+            }
+
+            const payload = extractPayload(result);
+            if (!payload || typeof payload !== "object") {
+              replaceSection(s, stateBox("error", "Unexpected report response", "generate_report returned no readable JSON.", "unexpected_result"));
+              return;
+            }
+
+            fetchedEl.textContent = "Live data fetched: " + new Date().toISOString();
+            replaceSection(s, renderReportPayload(s.sc, payload, currency, resolved, s.idx, s.headingId), false);
+          }));
+
+          if (gen !== loadGen) return;
+          refreshing = false;
+          refreshBtn.disabled = false;
+        }
+
+        ui = buildShell(activeCfg);
+
+        let hostReady = false;
+        let pendingToolInput = null;
+
+        const applyToolInput = (toolArgs) => {
+          const err = validateConfig(toolArgs);
+          if (err) {
+            loadGen += 1;
+            renderFatal("Invalid live report configuration", err, "config_invalid");
+            return false;
+          }
+          activeCfg = toolArgs;
+          ui = buildShell(activeCfg);
+          return true;
+        };
+
+        client = createMcpAppsClient((toolArgs) => {
+          if (!hostReady) {
+            pendingToolInput = toolArgs;
+            return;
+          }
+          if (applyToolInput(toolArgs)) {
+            loadReport(false);
+          }
         });
+
+        try {
+          await client.initialize();
+        } catch (err) {
+          const d = describeError(err);
+          ui.renderSectionError(d.title, d.msg, d.code);
+          return;
+        }
+
+        hostReady = true;
+        if (pendingToolInput !== null) {
+          const nextArgs = pendingToolInput;
+          pendingToolInput = null;
+          if (!applyToolInput(nextArgs)) return;
+        }
+
+        await loadReport(false);
       }
 
       if (document.readyState === "loading") {

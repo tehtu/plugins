@@ -1,47 +1,55 @@
-# Live report Artifacts
+# Live reports via hosted MCP Apps (`io.modelcontextprotocol/ui`)
 
-Read this reference before calling `generate_report` for a live Artifact, when
-the user chooses a live page over a static snapshot, or when diagnosing why a
-live page failed to load.
+Read this reference before invoking the hosted live report MCP App, when the
+user chooses a live view over a static snapshot, or when diagnosing why a live
+report failed to load.
 
-A live Artifact uses the HTML template in `references/live-report-template.md` and reruns `list_companies` and
-`generate_report` through the configured Tehtu Accounts connector whenever the
-page opens or when Refresh is clicked. It embeds **no figures** in the HTML and
-preserves exact decimal text when parsing report JSON. To switch between live
-and snapshot, build a new Artifact rather than republishing a snapshot as live.
+Live financial reports are served as a standard MCP Apps (`io.modelcontextprotocol/ui`)
+`ui://` HTML resource from `https://tehtu.app/mcp`, linked to a read-only report
+presentation tool via `_meta.ui.resourceUri`. The canonical UI implementation is
+documented in `references/live-report-template.md`. On open and whenever the
+user clicks **Refresh**, the view communicates with the host over standard
+JSON-RPC 2.0 `postMessage` (`ui/initialize`, `ui/notifications/initialized`, and
+`tools/call` for `list_companies` and `generate_report`). It embeds **no
+precomputed figures** and preserves exact decimal text when parsing report JSON.
+To switch between live and snapshot, generate a fresh static snapshot rather
+than labeling a snapshot as live.
 
-## Prerequisites
+## Prerequisites and host fallback
 
-Live Artifacts work only when the host supports MCP connector calls inside
-Claude Artifacts:
-- Tehtu Accounts is connected under **Settings → Connectors** on claude.ai;
-- on Team or Enterprise plans, an org Owner has enabled artifact connectors
-  under **Settings → Capabilities**; and
-- interactive / AI-powered Artifacts are enabled.
+Live reports work on any MCP host that implements the MCP Apps standard
+(`io.modelcontextprotocol/ui`, such as Claude, ChatGPT, VS Code Copilot, or
+Cursor) when:
+- the Tehtu Accounts MCP server (`https://tehtu.app/mcp`) is connected and
+  authenticated via OAuth; and
+- the host advertises MCP Apps UI support and renders `_meta.ui.resourceUri`
+  (`ui://`) views inline.
 
-If the host does not support live Artifact connector calls (for example Claude
-Code in a terminal, or when connector Artifacts are unavailable), build a static
-snapshot from `references/report-snapshot-template.md` or show a Markdown table in chat and
-explain plainly why it is a snapshot.
+If the current host does not support inline MCP Apps UI rendering (for example
+Codex CLI, Claude Code in a terminal, or Antigravity without MCP Apps UI), fall
+back cleanly to a static HTML snapshot (`references/report-snapshot-template.md`)
+or a Markdown table in chat labeled with its exact snapshot timestamp, and
+explain plainly why it is a static snapshot rather than a live view.
 
 ## Verify the report first
 
-Before building the live page, run `list_companies` and `generate_report` once
-in this conversation with the exact `tenant_id`, `report_type`, and date
-arguments to prove the report succeeds for this company and to confirm it has
-data.
+Before invoking the live MCP App report tool, run `list_companies` and
+`generate_report` once in this conversation with the exact `tenant_id`,
+`report_type`, and date arguments to confirm company access and verify the
+report succeeds and has data.
 
-## Live config schema (`#live-report-config`)
+## Live report configuration schema (`#live-report-config` / `tool-input`)
 
-Embed only configuration (never rows, balances, totals, or company names meant
-to stay hidden before access confirmation) inside the
-`<script id="live-report-config" type="application/json">` element of
-`references/live-report-template.md`, using script-safe JSON escapes (`<` as `\u003c`, `>`
-as `\u003e`, `&` as `\u0026`, U+2028 as `\u2028`, U+2029 as `\u2029`):
+Pass only configuration parameters (never rows, balances, totals, or company
+names meant to stay hidden before access confirmation) to the hosted MCP App
+tool (delivered to the `ui://` view via `ui/notifications/tool-input`) or, when
+rendering from `references/live-report-template.md`, inside
+`<script id="live-report-config" type="application/json">` using script-safe
+JSON escapes (`<` as `\u003c`, `>` as `\u003e`, `&` as `\u0026`, U+2028 as
+`\u2028`, U+2029 as `\u2029`):
 
 ```json
 {
-  "server": "Tehtu Accounts",
   "tenant_id": "<exact tenant_id UUID from list_companies>",
   "title": "Financial Health Report",
   "currency": "EUR",
@@ -63,18 +71,20 @@ as `\u003e`, `&` as `\u0026`, U+2028 as `\u2028`, U+2029 as `\u2029`):
 }
 ```
 
-- Set `"server"` to the exact Tehtu Accounts connector display name shown by
-  the Artifact tool (typically `"Tehtu Accounts"`, matching the connector name
-  registered under **Settings → Connectors**, not the plugin slug).
-- Do not embed a `"company"` field in `#live-report-config`: the page fetches
-  and displays the company name only after `list_companies` confirms access to
-  the pinned `tenant_id`.
+- Do not include a `"company"` field in the initial parameters: the `ui://` view
+  calls `list_companies` first and displays the company name only after
+  confirming that the active Tehtu OAuth session has access to the pinned
+  `tenant_id`.
+- Allow only read-only tools (`list_companies` and `generate_report`) from the
+  live report UI.
+- Never embed `rows`, `totals`, `kpis`, `accounts`, `assets`, `revenue`, or
+  `expenses` in the configuration: the view rejects configs containing
+  precomputed figures (`config_invalid`).
 
 ### Supported section date modes
 
 - **Relative presets (`period_preset`):** resolved in UTC on open and
-  re-resolved whenever the user clicks **Refresh**, replacing any watch whose
-  date window rolled over:
+  re-resolved whenever the user clicks **Refresh**:
   - For `trial_balance` or `balance_sheet` (`as_of_date`): `"today"`,
     `"last_month_end"`.
   - For `income_statement` or `cash_flow` (`start_date` and `end_date`):
@@ -83,31 +93,24 @@ as `\u003e`, `&` as `\u0026`, U+2028 as `\u2028`, U+2029 as `\u2029`):
   (for `trial_balance` / `balance_sheet`) or `"start_date": "YYYY-MM-DD"` and
   `"end_date": "YYYY-MM-DD"` (for `income_statement` / `cash_flow`).
 
-Declare only the Tehtu Accounts connector and only the read-only tools
-`list_companies` and `generate_report` on the live Artifact. Never embed
-`rows`, `totals`, `accounts`, `assets`, or `kpis` in `#live-report-config`: the
-template refuses configs that contain precomputed figures (`config_invalid`).
-
-## Error codes shown by the live report template
+## Error codes shown by the live report view
 
 | Code | Meaning and next action |
 | --- | --- |
-| `mcp_unavailable`, `not_granted`, `capability_disabled`, `capability_removed` | Connect Tehtu Accounts under Settings > Connectors and turn on artifact connectors in Settings > Capabilities. |
-| `server_not_connected`, `needs_reauth` | Connect or reconnect Tehtu Accounts under Settings > Connectors, then click Refresh. |
-| `tenant_mismatch` | The active Tehtu connection does not include this pinned `tenant_id`. |
-| `blocked_by_policy`, `approval_required`, `not_in_manifest` | Organization or page policy blocked the Tehtu connector call. |
-| `config_invalid`, `config_unreadable`, `unexpected_result`, `page_error` | Page configuration or response-shape bug: rebuild from `references/live-report-template.md`. |
+| `mcp_unavailable`, `not_granted`, `capability_disabled`, `capability_removed` | Open the report in an MCP host that supports MCP Apps (`io.modelcontextprotocol/ui`) with Tehtu Accounts connected, or ask for a static HTML snapshot or Markdown table. |
+| `server_not_connected`, `needs_reauth`, `unauthorized` | Connect or re-authenticate your Tehtu Accounts MCP connection in your host's MCP settings, then click Refresh. |
+| `tenant_mismatch` | The active Tehtu OAuth session does not include the pinned `tenant_id`. The company name and all financial tables are withheld. |
+| `blocked_by_policy`, `approval_required`, `not_in_manifest`, `tool_not_allowed` | Host or workspace policy blocked the read-only Tehtu MCP tool call. Approve read-only access or use a static snapshot. |
+| `config_invalid`, `config_unreadable`, `unexpected_result`, `request_timeout`, `page_error` | Configuration or response-shape issue: verify parameters against `references/live-report-template.md` or retry. |
 
 ## Disclosures in chat
 
-When delivering a live Artifact, state plainly in chat:
-- How sharing access works in Claude:
-  - With **"Viewer's access"** sharing, each viewer runs `list_companies` and
-    `generate_report` through their own Tehtu Accounts connection and sees data
-    only if they have Tehtu access to the pinned company.
-  - With **"Your access"** sharing, Claude queries Tehtu using the publisher's
-    connection, so recipients with the link can see those report figures even
-    without their own Tehtu company access. Recommend keeping confidential
-    company financials private or using **"Viewer's access"** only.
+When delivering a live MCP App report, state plainly in chat:
+- **Access and privacy:** Live reports query `list_companies` and
+  `generate_report` through the viewer's active Tehtu Accounts OAuth connection
+  and display data only when that session has access to the pinned `tenant_id`.
+  If a viewer lacks access, the view withholds the company name and figures and
+  shows `tenant_mismatch`. Use a static snapshot when sharing point-in-time
+  figures with recipients who should not rely on live Tehtu OAuth access.
 - Include a concise 3 to 5 line summary of the headline figures from this
   conversation's run with its date basis.
