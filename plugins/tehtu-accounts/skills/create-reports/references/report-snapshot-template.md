@@ -287,6 +287,7 @@ U+2028 as `\u2028`, and U+2029 as `\u2029`).
       .table-scroll-wrap::before,
       .table-scroll-wrap::after { display: none; }
       .actions, .toolbar { display: none; }
+      tbody tr[hidden] { display: table-row; }
     }
   </style>
 </head>
@@ -377,9 +378,11 @@ U+2028 as `\u2028`, and U+2029 as `\u2029`).
       return node;
     }
 
+    const FILTER_DEBOUNCE_MS = 150;
     const filterableRows = [];
     let rowCountEl = null;
-    let rowCountTimer = null;
+    let filterTimer = null;
+    let lastAppliedQuery = null;
 
     let scrollObservers = [];
     let resizeCleanups = [];
@@ -437,6 +440,11 @@ U+2028 as `\u2028`, and U+2029 as `\u2029`).
         noticesEl.appendChild(notice);
       });
 
+      if (filterTimer !== null) {
+        clearTimeout(filterTimer);
+        filterTimer = null;
+      }
+      lastAppliedQuery = null;
       clearScrollCues();
       const sectionsEl = document.getElementById("sections");
       sectionsEl.replaceChildren();
@@ -527,6 +535,7 @@ U+2028 as `\u2028`, and U+2029 as `\u2029`).
 
     function applyFilter(query, immediate) {
       const q = (query || "").trim().toLowerCase();
+      if (!immediate && q === lastAppliedQuery) return;
       let visibleRows = 0;
 
       for (let i = 0; i < filterableRows.length; i += 1) {
@@ -542,17 +551,17 @@ U+2028 as `\u2028`, and U+2029 as `\u2029`).
         if (matched) visibleRows += 1;
       }
 
-      if (rowCountTimer !== null) clearTimeout(rowCountTimer);
-      const updateCount = function () {
-        rowCountTimer = null;
-        rowCountEl.textContent = visibleRows + (visibleRows === 1 ? " line shown" : " lines shown");
-      };
-      if (immediate) updateCount();
-      else rowCountTimer = setTimeout(updateCount, 250);
+      lastAppliedQuery = q;
+      rowCountEl.textContent = visibleRows + (visibleRows === 1 ? " line shown" : " lines shown");
     }
 
     document.getElementById("filter").addEventListener("input", function (e) {
-      applyFilter(e.target.value);
+      const value = e.target.value;
+      if (filterTimer !== null) clearTimeout(filterTimer);
+      filterTimer = setTimeout(function () {
+        filterTimer = null;
+        applyFilter(value, false);
+      }, FILTER_DEBOUNCE_MS);
     });
     mountReport();
   </script>
