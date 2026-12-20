@@ -1,0 +1,30 @@
+{
+  "name": "tehtu-accounts",
+  "displayName": "Tehtu Accounts",
+  "version": "0.5.5",
+  "description": "Estonian bookkeeping in Tehtu Accounts: company setup, bookkeeping migration, live and snapshot financial reports, draft invoices, offers, bank matching, expenses, KMD VAT return checks, and connector feedback.",
+  "author": {
+    "name": "OÜ HMB tech",
+    "url": "https://tehtu.com"
+  },
+  "homepage": "https://tehtu.com",
+  "repository": "https://github.com/tehtu/plugins/tree/main/plugins/tehtu-accounts",
+  "license": "LicenseRef-Tehtu-Proprietary",
+  "keywords": [
+    "accounting",
+    "bookkeeping",
+    "estonia",
+    "tehtu",
+    "mcp",
+    "invoicing",
+    "vat",
+    "kmd",
+    "reports",
+    "balance sheet",
+    "cash flow",
+    "migration"
+  ],
+  "logo": "assets/icon.png",
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json"
+}

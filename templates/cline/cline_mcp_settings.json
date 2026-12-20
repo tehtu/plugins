@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "tehtu-accounts": {
+      "type": "streamableHttp",
+      "url": "https://tehtu.app/mcp",
+      "disabled": false
+    }
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "name": "tehtu-accounts",
+  "version": "0.5.5",
+  "description": "Estonian bookkeeping in Tehtu Accounts: company setup, bookkeeping migration, live and snapshot financial reports, draft invoices, offers, bank matching, expenses, KMD VAT return checks, and connector feedback.",
+  "mcpServers": {
+    "tehtu-accounts": {
+      "httpUrl": "https://tehtu.app/mcp",
+      "description": "Tehtu Accounts connects AI assistants and MCP clients to Estonian company bookkeeping in Tehtu (tehtu.app) for company setup, bookkeeping migration, financial reports, draft invoices and offers, payments, bank matching, expense drafts, and KMD VAT return review."
+    }
+  }
+}

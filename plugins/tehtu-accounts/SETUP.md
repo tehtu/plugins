@@ -1,10 +1,14 @@
 # Tehtu Accounts Setup Guide
 
-Tehtu Accounts is a skills plugin for Claude, OpenAI Codex, and Google
-Antigravity. It bundles no local server, executable, or credentials: every
-accounting tool is discovered from the hosted Tehtu MCP connector at
-`https://tehtu.app/mcp` declared in `.mcp.json` (Claude/Codex) and
-`mcp_config.json` (Antigravity).
+Tehtu Accounts is a multi-harness skills plugin for AI coding assistants and
+MCP clients. It bundles no local server, executable, or credentials: every
+accounting tool is discovered from the hosted Tehtu Streamable HTTP MCP
+connector at `https://tehtu.app/mcp` declared in `.mcp.json` (Claude, Codex,
+Cursor, Grok Build, VS Code / GitHub Copilot), `mcp_config.json` (Antigravity),
+and `gemini-extension.json` (Gemini CLI), or configured via the verified
+templates under `templates/` (VS Code, OpenCode, Cline). Every harness loads
+the same shared `plugins/tehtu-accounts/skills/` directory so all accounting
+and human-in-the-loop confirmation guardrails remain identical.
 
 ## Install the plugin
 
@@ -64,6 +68,170 @@ report Artifacts (`references/live-report-template.md`) fall back automatically
 to static HTML snapshots (`references/report-snapshot-template.md`) or Markdown
 tables.
 
+### Cursor & Grok Build
+
+Add the `tehtu/plugins` marketplace in Cursor or Grok Build (discovered via
+`.cursor-plugin/marketplace.json` and `.agents/plugins/marketplace.json`) and
+install **Tehtu Accounts** (`plugins/tehtu-accounts/.cursor-plugin/plugin.json`).
+
+1. **Authenticate (OAuth):** Open MCP settings in Cursor or Grok Build and
+   complete browser OAuth for the `tehtu-accounts` server
+   (`https://tehtu.app/mcp`).
+2. **Skills:** `.cursor-plugin/plugin.json` loads all ten shared skills from
+   `plugins/tehtu-accounts/skills/` automatically. Invoke them by name or by
+   asking naturally (for example, `onboard`, `create-reports`, `bank-matching`,
+   or `tehtu-workflow`).
+3. **Single-connection rule:** Do not register a duplicate manual
+   `https://tehtu.app/mcp` entry in `.cursor/mcp.json` or global MCP settings
+   alongside the plugin.
+4. **Report Artifacts:** Live report Artifacts
+   (`references/live-report-template.md`, which require claude.ai connector
+   Artifacts) automatically fall back to static HTML snapshots
+   (`references/report-snapshot-template.md`) or Markdown tables.
+
+### Gemini CLI
+
+Install the extension from a local checkout so Gemini CLI loads
+`plugins/tehtu-accounts/gemini-extension.json` (`httpUrl: "https://tehtu.app/mcp"`)
+alongside `plugins/tehtu-accounts/skills/`:
+
+```sh
+git clone https://github.com/tehtu/plugins.git
+gemini extensions install ./plugins/plugins/tehtu-accounts
+```
+
+To test directly from a local checkout without copying:
+
+```sh
+gemini extensions link ./plugins/plugins/tehtu-accounts
+```
+
+1. **Authenticate (OAuth):** Inside Gemini CLI, run `/mcp auth tehtu-accounts`
+   to complete browser OAuth with Tehtu.
+2. **Skills:** Gemini CLI automatically discovers all ten `SKILL.md` skills
+   under `plugins/tehtu-accounts/skills/`.
+3. **Single-connection rule:** Do not keep a duplicate manual
+   `https://tehtu.app/mcp` entry in `~/.gemini/settings.json` alongside the
+   extension.
+4. **Report Artifacts:** Live report Artifacts
+   (`references/live-report-template.md`) fall back automatically to static
+   HTML snapshots (`references/report-snapshot-template.md`) or Markdown tables.
+
+### VS Code & GitHub Copilot
+
+**Option A — Agent Plugins (recommended):** Add `tehtu/plugins` in VS Code
+Agent Plugins (`chat.pluginLocations` or marketplace discovery via
+`.claude-plugin/marketplace.json`, `.agents/plugins/marketplace.json`, or
+`.cursor-plugin/marketplace.json`) so VS Code loads the plugin manifest,
+`.mcp.json`, and `plugins/tehtu-accounts/skills/` together.
+
+**Option B — Workspace `.vscode/mcp.json`:** Copy `templates/vscode/mcp.json`
+from the repository root to `.vscode/mcp.json` in your workspace:
+
+```json
+{
+  "servers": {
+    "tehtu-accounts": {
+      "type": "http",
+      "url": "https://tehtu.app/mcp"
+    }
+  }
+}
+```
+
+1. **Authenticate (OAuth):** Start the `tehtu-accounts` server in VS Code
+   (**MCP: List Servers** or the CodeLens **Start** button in `.vscode/mcp.json`)
+   and complete browser OAuth with Tehtu.
+2. **Skills:** When using `.vscode/mcp.json` without Agent Plugins, add
+   `plugins/tehtu-accounts/skills/` to your VS Code / Copilot skills directory
+   so all ten `SKILL.md` workflows and confirmation guardrails load.
+3. **Single-connection rule:** Do not keep both the Agent Plugin connector and
+   a manual `.vscode/mcp.json` or user-level `https://tehtu.app/mcp` entry at
+   the same time.
+4. **Report Artifacts:** Live report Artifacts
+   (`references/live-report-template.md`) fall back automatically to static
+   HTML snapshots (`references/report-snapshot-template.md`) or Markdown tables.
+
+### OpenCode
+
+Copy `templates/opencode/opencode.json` from the repository root (or merge the
+`mcp` entry into your project or global `opencode.json`):
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "tehtu-accounts": {
+      "type": "remote",
+      "url": "https://tehtu.app/mcp",
+      "enabled": true,
+      "oauth": {}
+    }
+  }
+}
+```
+
+1. **Authenticate (OAuth):** Run `opencode mcp auth tehtu-accounts` to complete
+   browser OAuth with Tehtu.
+2. **Skills:** Point OpenCode at the shared `plugins/tehtu-accounts/skills/`
+   directory (for example by copying or symlinking the skill folders into
+   `.opencode/skills/` or `~/.config/opencode/skills/`).
+3. **Single-connection rule:** Do not register a duplicate
+   `https://tehtu.app/mcp` entry across project and global `opencode.json`
+   files.
+4. **Report Artifacts:** Live report Artifacts
+   (`references/live-report-template.md`) fall back automatically to static
+   HTML snapshots (`references/report-snapshot-template.md`) or Markdown tables.
+
+### Cline
+
+Copy `templates/cline/cline_mcp_settings.json` from the repository root (or
+merge the `tehtu-accounts` block into Cline's `cline_mcp_settings.json`):
+
+```json
+{
+  "mcpServers": {
+    "tehtu-accounts": {
+      "type": "streamableHttp",
+      "url": "https://tehtu.app/mcp",
+      "disabled": false
+    }
+  }
+}
+```
+
+1. **Authenticate (OAuth):** Save the configuration in Cline's **MCP Servers**
+   panel and follow the browser OAuth prompt to sign in to Tehtu.
+2. **Skills:** Load the shared `plugins/tehtu-accounts/skills/` directory in
+   Cline so all ten `SKILL.md` bookkeeping workflows and approval checkpoints
+   are active.
+3. **Single-connection rule:** Do not register a second `https://tehtu.app/mcp`
+   server entry in Cline.
+4. **Report Artifacts:** Live report Artifacts
+   (`references/live-report-template.md`) fall back automatically to static
+   HTML snapshots (`references/report-snapshot-template.md`) or Markdown tables.
+
+### Generic Streamable HTTP MCP clients
+
+Any MCP client that supports Streamable HTTP and OAuth 2.1 can connect directly
+to Tehtu Accounts without a local bridge or proxy:
+
+- **Server URL:** `https://tehtu.app/mcp`
+- **Transport:** Streamable HTTP
+- **Authentication:** OAuth 2.1 browser flow (or `tehtu auth device --mcp` for
+  headless / SSH environments; see below).
+- **Skills:** Point your client's `SKILL.md` loader at
+  `plugins/tehtu-accounts/skills/` so all ten shared skills and mandatory
+  confirmation checkpoints (`prepare_invoice`, `create_invoice` with
+  `confirmed=true`, `send_invoice_email` / `send_offer_email` with
+  `preview_digest`) remain intact.
+- **Single-connection rule:** Register `https://tehtu.app/mcp` only once per
+  client so the assistant sees one clean set of Tehtu tools instead of
+  duplicates.
+- **Report Artifacts:** In all non-Claude clients, live report Artifacts
+  (`references/live-report-template.md`) automatically fall back to static HTML
+  snapshots (`references/report-snapshot-template.md`) or Markdown tables.
+
 ## Prerequisites
 
 - A Tehtu account (open sign-up at `https://tehtu.app/login?register=1`) and
@@ -113,10 +281,14 @@ and the [CLI install guide](https://docs.tehtu.com/CLI_INSTALL).
 
 ## Available commands and skills
 
-After installing and starting a **new** conversation, invoke skills explicitly
-with `/tehtu-accounts:<skill>` in Claude Code, or pick them via `/skills` or
-`$tehtu-accounts:<skill>` in Codex CLI (for example `$tehtu-accounts:configure`
-or `$tehtu-accounts:switch-company`):
+Every supported harness loads the same ten shared `SKILL.md` skills from
+`plugins/tehtu-accounts/skills/`. After installing and starting a **new**
+conversation, invoke skills explicitly with `/tehtu-accounts:<skill>` in Claude
+Code, pick them via `/skills` or `$tehtu-accounts:<skill>` in Codex CLI (for
+example `$tehtu-accounts:configure` or `$tehtu-accounts:switch-company`), or
+invoke them by skill name / natural language in Cursor, Grok Build, Gemini CLI,
+VS Code / GitHub Copilot, OpenCode, Cline, and other `SKILL.md`-compatible MCP
+clients:
 
 | Skill | Claude command | Codex selector | Purpose |
 | --- | --- | --- | --- |
