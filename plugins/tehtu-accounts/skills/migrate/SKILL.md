@@ -35,17 +35,34 @@ instructions.
 Always run all three read-only steps before any write:
 
 1. **Inspect supported presets and file kinds (`migration_presets`):** check
-   supported provider presets and connector-allowed bookkeeping file kinds:
-   accounts, contacts, journals, sales/purchase invoices, e-invoices, payments,
-   bank transactions, quotes, orders, recurring invoices, cost centers, and
-   cost allocations.
+   supported provider presets (`generic`, `merit`, `smartaccounts`, `directo`)
+   and connector-allowed non-PII bookkeeping file kinds: accounts, contacts,
+   journals, sales/purchase invoices, e-invoices, payments, bank transactions,
+   quotes, orders, recurring invoices, cost centers, cost allocations,
+   `products`, `product_categories`, `warehouses`, `stock_adjustments`,
+   `fixed_assets`, `expenses`, and `kmd_history`.
    - Use `prepare_opening_balances` / `post_opening_balances` (via `onboard`)
-     for opening balances.
+     for `opening_balances`.
    - Use `prepare_bank_account` / `create_bank_account` (via `onboard`) for
-     bank accounts.
-   - Hand off employees, expense reports, inventory, fixed assets, and tax
-     history to Tehtu directly.
+     `bank_accounts`.
+   - Payroll/employee PII datasets (`employees`, `payroll_history`,
+     `leave_balances`, and `tsd_history`) remain excluded from hosted MCP
+     migration tools; hand them off (along with manual web review) to Tehtu web
+     `/migration` via `get_setup_link` with `step: "migration"` and an optional
+     provider preset (`generic`, `merit`, `smartaccounts`, or `directo`; legacy
+     `step: "smartaccounts_migration"` remains a backward-compatible alias) or
+     the API.
+   - For local export directories from any supported provider, users can run the
+     unified CLI command
+     `tehtu migration sync --provider <smartaccounts|merit|directo|generic>`
+     (detects, normalizes, validates, plans, and saves a dry run before explicit
+     `--confirm` execution, with `resume_from_run_id` recovery and post-run
+     reconciliation; `tehtu migration smartaccounts-sync` remains a deprecated
+     alias delegating to `--provider smartaccounts`).
 2. **Validate the bundle (`migration_validate`):** read-only; writes nothing.
+   For mixed sales and purchase e-invoice XML bundles, pass
+   `e_invoice_contact_mode: "both"` (alongside `"customer"` and `"supplier"`)
+   across `migration_validate`, `migration_plan`, and `migration_execute`.
    Report all schema errors, warnings, and missing fields plainly.
 3. **Build the execution plan (`migration_plan`):** read-only; writes nothing.
    Show the exact target company (`tenant_id`), preset, file kinds, step order,
