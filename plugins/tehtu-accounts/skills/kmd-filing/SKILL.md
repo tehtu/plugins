@@ -25,8 +25,10 @@ send in Tehtu, with a passkey or a fresh sign-in.
 1. Confirm the company (`list_companies` -> exact name and `tenant_id`) and the
    month (`YYYY-MM`).
 2. Call `filing_readiness`, then `filing_preview`, with `filing_type: "KMD"` and
-   the `period`. Show the person the output and input VAT totals exactly as
-   returned, and every blocker in Tehtu's words.
+   the `period`. Show the person the output and input VAT totals (including
+   information rows 5.2, 6, 6.1 and 7 when present for reverse-charged EU goods,
+   fixed assets or foreign services) exactly as returned, and every blocker in
+   Tehtu's words.
 3. When `machine_available` is true and assistant sending is not being used,
    give the person `machine.approval_url` (or `approval_url` from
    `filing_kmd_status`): there they review the figures, lock the return, and
