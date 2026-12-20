@@ -1,0 +1,6 @@
+interface:
+  display_name: "Match Bank Transactions"
+  short_description: "Review bank rows, match payments, and check reconciliations"
+
+policy:
+  allow_implicit_invocation: true

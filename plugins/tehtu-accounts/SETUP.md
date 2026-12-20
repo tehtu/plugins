@@ -57,12 +57,14 @@ to install this plugin from the `tehtu/plugins` repository.
 
 After installing, open **Settings → Customizations → Installed MCP Servers**
 (or **Additional Options (...) → MCP Servers**) and click **Authenticate** next
-to `tehtu` to complete browser OAuth with Tehtu. Use one Tehtu connection: do
-not keep a duplicate manual entry for `https://tehtu.app/mcp` in
-`~/.gemini/config/mcp_config.json` alongside the plugin. In Antigravity, live
-report Artifacts (`references/live-report-template.md`) fall back automatically
-to static HTML snapshots (`references/report-snapshot-template.md`) or Markdown
-tables.
+to `tehtu-accounts` to complete browser OAuth with Tehtu. If you previously
+authenticated this plugin under the older `tehtu` server key, click
+**Authenticate** next to `tehtu-accounts` after upgrading and remove any stale
+`tehtu` entry. Use one Tehtu connection: do not keep a duplicate manual entry
+for `https://tehtu.app/mcp` in `~/.gemini/config/mcp_config.json` alongside the
+plugin. In Antigravity, live report Artifacts
+(`references/live-report-template.md`) fall back automatically to static HTML
+snapshots (`references/report-snapshot-template.md`) or Markdown tables.
 
 ## Prerequisites
 
@@ -114,22 +116,25 @@ and the [CLI install guide](https://docs.tehtu.com/CLI_INSTALL).
 ## Available commands and skills
 
 After installing and starting a **new** conversation, invoke skills explicitly
-with `/tehtu-accounts:<skill>` in Claude Code, or pick them via `/skills` or
+with `/tehtu-accounts:<skill>` in Claude Code, pick them via `/skills` or
 `$tehtu-accounts:<skill>` in Codex CLI (for example `$tehtu-accounts:configure`
-or `$tehtu-accounts:switch-company`):
+or `$tehtu-accounts:switch-company`), or run `/<skill>` in Google Antigravity
+(for example `/configure` or `/switch-company`). Skills other than `configure`
+and `switch-company` can also be triggered automatically by natural-language
+prompts across all three harnesses:
 
-| Skill | Claude command | Codex selector | Purpose |
-| --- | --- | --- | --- |
-| `configure` | `/tehtu-accounts:configure` | `$tehtu-accounts:configure` | Explicit setup entry point (runs `onboard`) |
-| `onboard` | `/tehtu-accounts:onboard` | `$tehtu-accounts:onboard` | Guided company setup, VAT onboarding, opening balances, intake email, employees, and next-step recommendation |
-| `switch-company` | `/tehtu-accounts:switch-company` | `$tehtu-accounts:switch-company` | Explicitly choose or switch the active company and clear prior IDs/approvals |
-| `create-reports` | `/tehtu-accounts:create-reports` | `$tehtu-accounts:create-reports` | Financial statements, account balances, overdue receivables, live and snapshot HTML report Artifacts, provenance tracing (`report_trace`), and optional scheduled updates |
-| `bank-matching` | `/tehtu-accounts:bank-matching` | `$tehtu-accounts:bank-matching` | Review bank transactions, match bank rows to payments or journal lines, record payments from EUR bank rows, and inspect reconciliations |
-| `kmd-filing` | `/tehtu-accounts:kmd-filing` | `$tehtu-accounts:kmd-filing` | Estonian VAT return (KMD) readiness, preview, status, e-MTA grant guide, conditional 2FA send, and TSD hand-off |
-| `migrate` | `/tehtu-accounts:migrate` | `$tehtu-accounts:migrate` | Platform-independent bookkeeping migration: presets, read-only validation/planning, always-confirmed execution, resume recovery, post-run reconciliation, and `report_trace` checks |
-| `tehtu-workflow` | `/tehtu-accounts:tehtu-workflow` | `$tehtu-accounts:tehtu-workflow` | Core bookkeeping workflow for invoices, offers, email sending, contacts, completed payments, expense drafts, credit notes, recurring templates, document review, purchase orders, and uncertain-write recovery |
-| `tehtu-invoice-vat-mismatch` | `/tehtu-accounts:tehtu-invoice-vat-mismatch` | `$tehtu-accounts:tehtu-invoice-vat-mismatch` | Supplier invoice VAT rounding differences (up to 0.50 EUR) with rounding row and disclosure |
-| `tehtu-feedback` | `/tehtu-accounts:tehtu-feedback` | `$tehtu-accounts:tehtu-feedback` | Submit PII-scrubbed, user-approved connector feedback (`feedback_send`) to the Tehtu product team |
+| Skill | Claude command | Codex selector | Google Antigravity | Purpose |
+| --- | --- | --- | --- | --- |
+| `configure` | `/tehtu-accounts:configure` | `$tehtu-accounts:configure` | `/configure` (explicit only) | Explicit setup entry point (runs `onboard`) |
+| `onboard` | `/tehtu-accounts:onboard` | `$tehtu-accounts:onboard` | `/onboard` | Guided company setup, VAT onboarding, opening balances, intake email, employees, and next-step recommendation |
+| `switch-company` | `/tehtu-accounts:switch-company` | `$tehtu-accounts:switch-company` | `/switch-company` (explicit only) | Explicitly choose or switch the active company and clear prior IDs/approvals |
+| `create-reports` | `/tehtu-accounts:create-reports` | `$tehtu-accounts:create-reports` | `/create-reports` | Financial statements, account balances, overdue receivables, live and snapshot HTML report Artifacts, provenance tracing (`report_trace`), and optional scheduled updates |
+| `bank-matching` | `/tehtu-accounts:bank-matching` | `$tehtu-accounts:bank-matching` | `/bank-matching` | Review bank transactions, match bank rows to payments or journal lines, record payments from EUR bank rows, and inspect reconciliations |
+| `kmd-filing` | `/tehtu-accounts:kmd-filing` | `$tehtu-accounts:kmd-filing` | `/kmd-filing` | Estonian VAT return (KMD) readiness, preview, status, e-MTA grant guide, conditional 2FA send, and TSD hand-off |
+| `migrate` | `/tehtu-accounts:migrate` | `$tehtu-accounts:migrate` | `/migrate` | Platform-independent bookkeeping migration: presets, read-only validation/planning, always-confirmed execution, resume recovery, post-run reconciliation, and `report_trace` checks |
+| `tehtu-workflow` | `/tehtu-accounts:tehtu-workflow` | `$tehtu-accounts:tehtu-workflow` | `/tehtu-workflow` | Core bookkeeping workflow for invoices, offers, email sending, contacts, completed payments, expense drafts, credit notes, recurring templates, document review, purchase orders, and uncertain-write recovery |
+| `tehtu-invoice-vat-mismatch` | `/tehtu-accounts:tehtu-invoice-vat-mismatch` | `$tehtu-accounts:tehtu-invoice-vat-mismatch` | `/tehtu-invoice-vat-mismatch` | Supplier invoice VAT rounding differences (up to 0.50 EUR) with rounding row and disclosure |
+| `tehtu-feedback` | `/tehtu-accounts:tehtu-feedback` | `$tehtu-accounts:tehtu-feedback` | `/tehtu-feedback` | Submit PII-scrubbed, user-approved connector feedback (`feedback_send`) to the Tehtu product team |
 
 ## Live and snapshot report Artifacts
 

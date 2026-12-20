@@ -1,0 +1,6 @@
+interface:
+  display_name: "Fix Supplier VAT Rounding"
+  short_description: "Book supplier invoice VAT rounding differences with disclosure"
+
+policy:
+  allow_implicit_invocation: true
