@@ -336,11 +336,19 @@ Stop the write workflow and inspect existing records first.
 - **`migration_execute`:** takes no idempotency key and always requires explicit
   user approval (`confirmed: true`). On a timeout, lost response, or unknown
   outcome, stop immediately and never retry automatically. Inspect existing runs
-  first via `migration_list_runs` and `migration_run_status` (wait and recheck
-  if `running`; report if `succeeded`; resume with `resume_from_run_id` and
-  `confirmed: true` if `partial`/`failed`). Do not treat an absent entry in
-  `migration_list_runs` as proof that the timed-out write cannot still take
-  effect: verify in Tehtu (`https://tehtu.app/migration`) before confirming any
-  new run. See the `migrate` skill for full recovery rules.
+  first via `migration_list_runs` and `migration_run_status` (if `running` or
+  any step is `RUNNING`, check `migration_run_status` at most twice per
+  turn—initial check plus at most one follow-up check, never a tight polling
+  loop—and if still active, stop immediately, report the run `id` and current
+  step progress, hand off to `https://tehtu.app/migration`, and ask the user to
+  confirm when to check again; never resume while `running`/`RUNNING`; report
+  if `succeeded`; resume with `resume_from_run_id` and `confirmed: true` if
+  `partial`/`failed`). Do not treat an absent entry in `migration_list_runs` as
+  proof that the timed-out write cannot still take effect: run at most one
+  follow-up `migration_list_runs` check (never loop), then stop, explain that
+  the write may still be in flight, and ask the user to verify the run and
+  target records in Tehtu (`https://tehtu.app/migration`) before confirming
+  (`confirmed: true`) any new run. See the `migrate` skill for full recovery
+  rules.
 - On authorization failures, explain what reconnection or permission change is
   needed; never bypass company access, period locks, or accounting guards.

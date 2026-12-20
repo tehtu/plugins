@@ -106,10 +106,15 @@ It is never automatic, and it takes no idempotency key (it is non-idempotent).
      to see whether a run was recorded, is still in progress, failed partway
      through, or already completed.
   3. Choose the safe recovery path from the inspected state:
-     - **Still `running` (or any step still `RUNNING`):** wait and recheck
-       `migration_run_status` rather than issuing another write. Never resume a
-       run while it is still `running` or has a `RUNNING` step unless the
-       original execution is confirmed to have terminated in Tehtu.
+     - **Still `running` (or any step still `RUNNING`):** check
+       `migration_run_status` at most twice per turn (the initial check plus at
+       most one follow-up check)—never enter a tight polling loop or issue
+       another write. If the run or any step remains `running` or `RUNNING`
+       after that cap, stop immediately, report the run `id` and current step
+       progress, hand off to `https://tehtu.app/migration` so the user can
+       monitor live progress, and ask the user to confirm when to check again.
+       Never resume a run while it is still `running` or has a `RUNNING` step
+       unless the original execution is confirmed to have terminated in Tehtu.
      - **Already `succeeded`:** report that run and check
        `reconciliation.checks_passed`.
      - **Ended `partial` or `failed` (not `running`):** resume with
@@ -117,11 +122,13 @@ It is never automatic, and it takes no idempotency key (it is non-idempotent).
        original bundle after explicit user approval (`confirmed: true`).
      - **No matching run listed:** do **not** treat an absent entry in
        `migration_list_runs` as proof that the timed-out write cannot still be
-       in flight or take effect. Recheck `migration_list_runs` and ask the user
-       to verify the run and target records in Tehtu
-       (`https://tehtu.app/migration`) so both request completion and absence of
-       created records are confirmed before approving (`confirmed: true`) any
-       new `migration_execute` call.
+       in flight or take effect. Run at most one follow-up
+       `migration_list_runs` check (at most two calls total per turn, never a
+       polling loop). If no matching run appears, stop immediately, explain
+       that the write may still be in flight, and ask the user to verify the
+       run and target records in Tehtu (`https://tehtu.app/migration`) so both
+       request completion and absence of created records are confirmed before
+       approving (`confirmed: true`) any new `migration_execute` call.
 - **On step failure:** reuse the returned run `id` via `resume_from_run_id` for
   the **same** `tenant_id` rather than starting a brand-new run. Confirm the
   resume action with `confirmed: true` before executing.
