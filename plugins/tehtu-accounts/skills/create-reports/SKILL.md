@@ -44,10 +44,26 @@ skill.
 - **Single account balance:** resolve `account_id` from `get_chart_of_accounts`,
   then call `get_account_balance`.
 - **Overdue or open receivables / payables summary:** call `list_invoices` with
-  supported filters (`type`, `status`, `contact_id`, `from_date`, `to_date`,
-  `search`, `limit`) and paginate via `cursor` / `next_cursor` until all
-  matching pages are retrieved (never claim a complete aging total from only
-  page 1 when more pages exist).
+  `limit: 200` on every call, scoped by `type` (`SALES` for receivables or
+  `PURCHASE` for payables) and explicit open `status` values (plus optional
+  `contact_id`, `from_date`, `to_date`, or `search` filters). Never omit
+  `status` on open-invoice summaries (omitting `status` scans historical
+  `PAID`, `DRAFT`, and `VOIDED` invoices), and do not call `get_invoice` per
+  row during summary aggregation (`list_invoices` already returns status and
+  outstanding amount):
+  - **Overdue only:** query `status: "OVERDUE"` alone.
+  - **All open invoices:** run parallel `list_invoices` queries for
+    `status: "OVERDUE"`, `status: "SENT"`, and `status: "PARTIALLY_PAID"`,
+    then merge and deduplicate results by invoice ID in case an invoice
+    changes status between calls.
+  - **Bounded pagination and page caps:** paginate via `cursor` /
+    `next_cursor` up to a hard cap of **5 pages (1,000 invoices) per status
+    query** and **10 pages total per summary**. If `next_cursor` remains
+    non-empty when either cap is reached, stop paginating immediately: state
+    plainly that the summary is partial and report only the fetched subtotal
+    (never claim a complete aging total), offer narrower filters
+    (`contact_id`, `from_date`, `to_date`, or `OVERDUE` only), and link the
+    user to `https://tehtu.app/reports`.
 - **Explain or trace a report number (`report_trace` group, when listed):**
   - `trace_account_balance`: trace one account's balance movements and
     outside-balance items (unmatched bank rows or drafts).
