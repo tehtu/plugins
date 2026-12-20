@@ -63,6 +63,14 @@ skill.
 
 ## 2. Choose presentation format
 
+- **Inline MCP report.** For monthly income comparisons over 1 to 12 complete
+  calendar months, use `breakdown: "monthly"` with `generate_report`. Use the
+  returned `report` for the whole period and `months` for the chart. For a
+  single figure, give the amount, company and period. Mention exclusions
+  and missing currency. If the host displays the report, summarize the result
+  once without duplicating its table or creating another artifact unless
+  requested. This view is a snapshot. Where it is unavailable, use the
+  requested format or a chat table.
 - **Live MCP App report (when the user wants a live or always-up-to-date
   interactive report and the host supports MCP Apps `io.modelcontextprotocol/ui`):**
   read `references/live-artifact.md` first, verify the company via

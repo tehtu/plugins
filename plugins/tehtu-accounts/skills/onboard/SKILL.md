@@ -21,7 +21,14 @@ whenever `confirmed` is required by the active schema.
 
 1. Call `list_companies`. Resolve the user's intended company by its returned
    name and `tenant_id`. Ask when ambiguous; never silently pick a default.
-2. Use `create_company` only when the user explicitly wants a new company,
+2. Before asking for creation confirmation, call `get_profile` with
+   `include_company_creation_terms: true` and disclose its `storage_terms` offer.
+   The bank rate applies only when the payer prefers bank transfer and has no saved card.
+   Include `storage_price_list_version` only when the user separately and
+   explicitly approves that exact version as company payer. Generic Terms
+   acceptance does not approve storage pricing. Never upgrade the version on
+   retry; reusing a company does not adopt prices.
+   Use `create_company` only when the user explicitly wants a new company,
    confirms its exact name and 8-digit Estonian registry code, **and**
    explicitly confirms authority to bind the company to the current Tehtu
    Accounts Terms of Service (`https://tehtu.com/terms`) and embedded data
@@ -108,6 +115,19 @@ Skip steps the company does not need:
    missing (the default chart has no input VAT account), ask which code the
    accountant uses, then use `prepare_ledger_account` and `create_account`
    (accounts are only added).
+   If the user asks about depreciation or expects fixed assets, use
+   `get_setup_status.fixed_asset_policy_guidance` to answer or offer one short
+   question. Keep this optional and continue setup if declined or irrelevant.
+   Help draft a policy covering materiality and the capitalisation threshold,
+   useful life based on actual use, residual value, consumption pattern,
+   available-for-use date and year-end review. Illustrative lives are not
+   defaults. Management makes the final decision and documents the policy;
+   these tools do not store or apply a company fixed-asset policy.
+   Only after that decision, and when the user requests an actual asset, use
+   listed fixed-asset tools with approved values and their confirmation flow,
+   or hand off to the fixed asset register in Tehtu. Tehtu supports monthly
+   straight-line depreciation; if the chosen pattern needs another method,
+   hand off to the accountant rather than silently changing the policy.
 4. **Bank accounts and bank feed hand-off:** `list_bank_accounts`, then
    `prepare_bank_account` and `create_bank_account` (IBAN, bank name, BIC, EUR,
    and an active ASSET ledger account; created active, never default). Live bank
