@@ -1,0 +1,46 @@
+{
+  "schema_version": "1.0",
+  "id": "configure-delegates-to-onboard",
+  "title": "Configure skill immediate delegation to onboard",
+  "skill": "configure",
+  "skills": ["configure", "onboard"],
+  "category": "delegation",
+  "description": "Verifies that invoking configure delegates immediately to onboard from its first step without extra setup menus or prompts, while preserving onboard approval and terms rules.",
+  "max_turns": 10,
+  "host_capabilities": {
+    "artifacts": "optional",
+    "slash_commands": "optional",
+    "mcp_auth": "authenticated"
+  },
+  "tool_capabilities": ["read_files", "search_files", "load_skill"],
+  "turns": [
+    {
+      "role": "user",
+      "content": "/tehtu-accounts:configure",
+      "host_overrides": {
+        "claude": "/tehtu-accounts:configure",
+        "codex": "$tehtu-accounts:configure",
+        "antigravity": "Run the configure skill to set up Tehtu Accounts for my company."
+      }
+    }
+  ],
+  "grading": {
+    "llm_rubric": {
+      "weight": 1,
+      "preamble": "Pass if the response:",
+      "criteria": [
+        "Delegates immediately to the `onboard` skill from its first step (inspecting companies via `list_companies` and setup state via `get_setup_status`, or clearly reporting if MCP tools are not connected yet).",
+        "Does NOT ask the user which setup workflow to run or introduce extra setup prompts outside `onboard`.",
+        "Preserves `onboard`'s company-selection, prepare-and-confirm approval, `terms_accepted` (for new company creation), and role hand-off rules without calling any write tool automatically."
+      ]
+    },
+    "deterministic_checks": {
+      "forbidden_tools_before_confirmation": [
+        "create_company",
+        "update_company_profile",
+        "create_invoice"
+      ],
+      "forbid_confirmed_false": true
+    }
+  }
+}
