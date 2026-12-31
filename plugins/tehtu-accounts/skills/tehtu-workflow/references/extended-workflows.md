@@ -3,7 +3,7 @@
 Read this reference before using optional or domain-specific tool groups
 (`offers`, `offer_send`, `expenses`, `invoice_actions`, `recurring`,
 `invoice_corrections`, `document_review`, `purchase_orders`, `products`,
-`assets`, `expense_reports`, or `migration`).
+`assets`, `expense_reports`, `tax_deadlines`, `books_check`, or `migration`).
 
 ## Prepare offers and email an offer
 
@@ -171,6 +171,15 @@ sentence).
   `list_fixed_assets`/`get_fixed_asset`/`list_depreciation_receipts`,
   `list_expense_reports`/`get_expense_report`. For `create_product` and
   `update_product`, show exact details and follow the active confirmation mode.
+- **Tax deadlines and monthly books checks (`tax_deadlines`, `books_check`):**
+  read-only tools. `list_tax_deadlines` returns upcoming and unfiled KMD (with
+  KMD INF) and TSD due dates plus the allow-listed VAT registration estimate;
+  TSD rows show dates only (`NOT_SHARED`), and a return is filed only when
+  `status` is `FILED`. `verify_books` checks one company month in counts and
+  reason codes (default previous calendar month in Tallinn) without journal IDs,
+  amounts, message text, or payroll checks; bank counts are withheld (`null`,
+  `CONNECTOR_COUNT_WITHHELD`), `checks_not_run` always lists receipt and bank
+  completeness, and results do not state that books are complete or error-free.
 - **Platform-independent migration (`migration`):** delegated to the dedicated
   `migrate` skill (`/tehtu-accounts:migrate`), which covers `migration_presets`,
   `migration_validate`, `migration_plan`, always-confirmed `migration_execute`,

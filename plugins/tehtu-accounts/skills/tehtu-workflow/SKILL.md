@@ -1,7 +1,7 @@
 ---
 name: tehtu-workflow
 description: Core Tehtu Accounts bookkeeping workflow for company/ID selection, confirmation modes, invoice lookup and delivery history, draft invoice preparation and edits, contacts and Business Register lookup, recording completed payments, previewing and sending invoice emails, offers and offer emails, expense document review into purchase drafts, invoice actions, credit notes, recurring invoices, document evidence review, purchase orders, products/assets/expense reports, and uncertain-write recovery. Requires the connected Tehtu MCP tools. Delegates setup to `onboard`, company switching to `switch-company`, reports to `create-reports`, bank matching to `bank-matching`, KMD/TSD to `kmd-filing`, migration to `migrate`, supplier VAT rounding mismatches to `tehtu-invoice-vat-mismatch`, and connector feedback to `tehtu-feedback`.
-compatibility: Requires the connected Tehtu Accounts MCP tools. Optional groups (invoice_send, offers, offer_send, expenses, invoice_actions, invoice_corrections, document_review, purchase_orders, recurring, products, assets, expense_reports, feedback) apply only when listed by the connected server.
+compatibility: Requires the connected Tehtu Accounts MCP tools. Optional groups (invoice_send, offers, offer_send, expenses, invoice_actions, invoice_corrections, document_review, purchase_orders, recurring, products, assets, expense_reports, tax_deadlines, books_check, feedback) apply only when listed by the connected server.
 ---
 
 # Tehtu accounting workflow
@@ -299,7 +299,7 @@ Before using any of the optional or domain-specific tool groups below, read
 - **Offers and offer emailing** (`offers`, `offer_send`)
 - **Expense document review into purchase drafts** (`expenses`)
 - **Invoice actions, recurring templates, and credit notes** (`invoice_actions`, `recurring`, `invoice_corrections`)
-- **Document review, purchase orders, products, fixed assets, and expense reports** (`document_review`, `purchase_orders`, `products`, `assets`, `expense_reports`); delegate bookkeeping migrations (`migration`) to `migrate` (`/tehtu-accounts:migrate`)
+- **Document review, purchase orders, products, fixed assets, expense reports, tax deadlines, and monthly books checks** (`document_review`, `purchase_orders`, `products`, `assets`, `expense_reports`, `tax_deadlines`, `books_check`); delegate bookkeeping migrations (`migration`) to `migrate` (`/tehtu-accounts:migrate`)
 - **Error and connector feedback** (`feedback`): whenever any Tehtu tool or migration call hits an unexpected error, wrong result, or missing capability, offer to send a scrubbed report via `tehtu-feedback` (`feedback_send`, after showing exact text for user approval)
 
 ## Unknown write outcome and recovery
