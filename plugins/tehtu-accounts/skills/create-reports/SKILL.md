@@ -71,6 +71,15 @@ skill.
   - Report any `withheld` count or `EMPLOYEE_ENTRY_WITHHELD` refusal plainly
     (employee-related entries stay in Tehtu) and give the returned `tehtu_url`.
 
+For year-end review, use `verify_books` with `year` (the configured fiscal year
+ending in YYYY), or exact `period_end_date` when more than one year ends in YYYY.
+It reads up to 18 months plus screened annual report totals, close status and
+filing readiness. Keep period P&L separate from cumulative unclosed P&L. Report
+unknown/denied/unsupported sections and withheld bank counts plainly. Never guess
+calendar bounds after a fiscal settings refusal. Use a returned CLI handoff only
+with the same company and independently checked effective permissions. These
+reads authorize no close, carry-forward posting or filing.
+
 ## 2. Choose presentation format
 
 - **Inline MCP report.** For monthly income comparisons over 1 to 12 complete
