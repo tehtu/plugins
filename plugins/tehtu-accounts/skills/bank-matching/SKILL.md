@@ -176,6 +176,17 @@ payment record exists yet (if `EXISTING_PAYMENT_CANDIDATE` is reported, use
 
 ## 5. Check bank reconciliations (`banking`, read-only)
 
+- Matched rows and a zero difference do not establish formal reconciliation.
+  Read completion blockers and the stored reconciliation status separately.
+- For `SHARED_GL_ACCOUNT`, inspect inactive imported duplicates and their retained
+  history as well as active accounts. Use supported dated account groups or
+  reviewed permanent history associations only after checking account identity
+  and the intended period. Preserve original history and the completion guard.
+- Before asking for another attachment or creating an expense, inspect linked
+  invoice, approved expense-report and posted-journal evidence. A bank row with
+  no direct attachment can still have supporting evidence through those links.
+  An employee-screened row is withheld, not a missing transaction.
+
 - Call `list_bank_reconciliations` to see statement dates, opening/closing
   balances, and statuses for a bank account.
 - Call `get_bank_reconciliation` to inspect one reconciliation's completion

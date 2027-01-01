@@ -26,6 +26,17 @@ skill.
   and currencies returned by Tehtu. Report missing data, zero/empty periods,
   and tool errors plainly instead of filling gaps. Separate observations
   directly supported by the numbers from hypotheses that need more evidence.
+- **Year-end review:** keep the fiscal period's income statement separate from
+  cumulative unclosed revenue and expenses, prior carry-forwards and comparative
+  corrections. Use the discovered books verification tool for the requested
+  period or supported fiscal range, then report missing annual classifications,
+  EMTAK, comparatives and close-pack evidence from supported readiness reads.
+  An unavailable readiness operation needs an exact supported CLI or Tehtu
+  handoff. Never infer readiness from twelve months without findings.
+- **Coverage:** distinguish actual zero from missing, unknown, unsupported and
+  connector-withheld information. Preserve pagination, truncation, screened-row
+  counts and checks not run. A schema rejection is a tool failure, not a finding
+  in the company's books.
 - **No silent report packs:** run only the report(s) needed to answer the
   question. If the user asks for a general "financial health check", offer a
   short menu (e.g. Income Statement + Balance Sheet for a chosen period, or
