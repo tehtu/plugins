@@ -195,6 +195,20 @@ payment record exists yet (if `EXISTING_PAYMENT_CANDIDATE` is reported, use
 - **Completing, editing, or undoing a reconciliation stays in Tehtu:** always
   give the user the returned `tehtu_url` to finish it there.
 
+## Resolve a shared-GL blocker (`bank_matching`)
+
+Call `prepare_shared_gl_resolution` for the chosen company and reconciliation.
+Show the masked account identities, history classifications, refusal codes and
+`show_to_user`. Only an ELIGIBLE preview carries `commit_arguments`. Explain
+that the immutable receipt preserves every financial record and does not
+complete reconciliation. After an explicit yes, send those exact arguments
+with `confirmed: true` to `confirm_shared_gl_resolution`. Approval is mandatory
+in every confirmation mode. The same arguments derive the same replay key;
+after an unknown outcome, check state and retry only the unchanged arguments.
+On a stale preview, prepare again. Never bypass source-history bounds, period
+locks or role refusals. Completion and reconciliation-evidence approval stay
+with the person in Tehtu or the CLI.
+
 ## Request contact about a bank feed
 
 When the user wants a Swedbank, SEB or Coop feed, use `request_bank_feed` if listed. Select the company and show the bank and contact language (`et` or `en`, default `en`). Explain that this sends a contact request to Tehtu and does not activate or connect the feed. Ask for explicit approval before calling with `confirmed: true`, even when the connection normally skips confirmations. Never collect or send an IBAN, account details or custom text. An active paid plan is required.
