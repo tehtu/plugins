@@ -174,7 +174,7 @@ payment record exists yet (if `EXISTING_PAYMENT_CANDIDATE` is reported, use
   `commit_arguments`. The imported label alone is not a blocker. Keep the
   explicit approval and unchanged commit arguments required above.
 
-## 5. Check bank reconciliations (`banking`, read-only)
+## 5. Check and complete bank reconciliations (`banking`, `bank_matching`)
 
 - Matched rows and a zero difference do not establish formal reconciliation.
   Read completion blockers and the stored reconciliation status separately.
@@ -192,8 +192,15 @@ payment record exists yet (if `EXISTING_PAYMENT_CANDIDATE` is reported, use
 - Call `get_bank_reconciliation` to inspect one reconciliation's completion
   check: status, blockers, warnings, statement vs. ledger balances, line counts
   per code, and book-only / bank-only totals.
-- **Completing, editing, or undoing a reconciliation stays in Tehtu:** always
-  give the user the returned `tehtu_url` to finish it there.
+- For a supported shared-GL conflict, follow the reviewed resolution below before preparing completion. Never delete or remap history.
+- Call `prepare_reconciliation_completion` after resolving blockers. Show its balances, date, evidence checks and warnings. Complete only unchanged `commit_arguments` with `complete_bank_reconciliation` and `confirmed: true` after explicit approval, even when ordinary prompts are disabled.
+- A repeated shared-GL confirmation uses its stable body/header key; completion uses its stable body key without an HTTP idempotency header. After an uncertain result, inspect status first. Editing or undoing a completed reconciliation stays in Tehtu.
+
+## Period and fiscal-year closing (`close_read`, `close`)
+
+Start with `get_access_preflight` for cleanup, adding `include_close: true` only when closing was requested. API keys require `ledger:read` and the separate `ledger:close`; hosted connections require read/write plus explicitly granted `accounting:close`. Read period status, events, year-end readiness, close pack and evidence metadata. Required close-pack approval is a person's act. Never invent reviewer sign-off or approve those documents yourself.
+
+Prepare the period close, show its exact date, current lock, evidence and inventory checks, then ask for explicit approval and reviewer sign-off. After locking, verify the stored lock. Prepare year-end carry-forward separately, review the exact fiscal dates, profit or loss and retained-earnings mapping, obtain explicit approval and verify the resulting posted journal. Stop on changed previews. After an uncertain result read status/events before any retry. Annual filing, imported-lock release and carry-forward reversal remain separate.
 
 ## Resolve a shared-GL blocker (`bank_matching`)
 
@@ -206,8 +213,8 @@ with `confirmed: true` to `confirm_shared_gl_resolution`. Approval is mandatory
 in every confirmation mode. The same arguments derive the same replay key;
 after an unknown outcome, check state and retry only the unchanged arguments.
 On a stale preview, prepare again. Never bypass source-history bounds, period
-locks or role refusals. Completion and reconciliation-evidence approval stay
-with the person in Tehtu or the CLI.
+locks or role refusals. A person approves reconciliation evidence in Tehtu.
+Prepare and explicitly confirm completion separately with the reconciliation workflow above.
 
 ## Request contact about a bank feed
 
