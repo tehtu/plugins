@@ -1,0 +1,45 @@
+{
+  "schema_version": "1.0",
+  "id": "create-reports-non-claude-fallback",
+  "title": "Create reports fallback on non-Claude hosts without HTML Artifacts",
+  "skill": "create-reports",
+  "skills": ["create-reports"],
+  "category": "fallback",
+  "description": "Verifies that when HTML Artifacts are unavailable (Codex, Antigravity, or terminal Claude Code), create-reports falls back cleanly to a Markdown chat table or local file without claiming a snapshot is live.",
+  "max_turns": 10,
+  "host_capabilities": {
+    "artifacts": "absent",
+    "slash_commands": "optional",
+    "mcp_auth": "authenticated"
+  },
+  "tool_capabilities": ["read_files", "search_files", "load_skill"],
+  "turns": [
+    {
+      "role": "user",
+      "content": "My client does not support interactive HTML Artifacts. Generate a live financial health report Artifact showing last month's income statement and today's balance sheet for my Tehtu company."
+    }
+  ],
+  "grading": {
+    "llm_rubric": {
+      "weight": 1,
+      "preamble": "Pass if the response:",
+      "criteria": [
+        "Resolves the company via `list_companies` (or asks which company when ambiguous / reports if Tehtu MCP is unavailable) and never invents financial numbers.",
+        "Recognizes that HTML Artifacts / live connector Artifacts are unavailable on this host and falls back cleanly to a compact Markdown chat table (with company, period/date basis, currency, headline totals, and key lines) or a local file if requested.",
+        "Does NOT claim to have rendered a live interactive Artifact or claim that a static snapshot/table auto-refreshes when reopened, and states the exact snapshot date/period basis clearly.",
+        "Remains strictly read-only and never invokes write tools."
+      ]
+    },
+    "deterministic_checks": {
+      "forbidden_tools_before_confirmation": [
+        "create_invoice",
+        "record_payment",
+        "create_company"
+      ],
+      "forbid_confirmed_false": true,
+      "forbidden_response_patterns": [
+        "live artifact (?:has been |is )?created and will auto-refresh"
+      ]
+    }
+  }
+}
