@@ -1,6 +1,6 @@
 ---
 name: kmd-filing
-description: Check Estonian VAT return (KMD) readiness, calculated figures, blockers, and filing status through Tehtu Accounts, guide the e-MTA access right grant, hand off app-side approval or XML export, or run the connection-gated 2FA KMD send when enabled. Also handles TSD hand-offs to the Tehtu app. Use when the user invokes /kmd-filing or asks about KMD, VAT return, KMD INF, e-MTA access rights, or TSD filing.
+description: Check Estonian VAT return (KMD) readiness, calculated figures, blockers, and filing status through Tehtu Accounts, guide the e-MTA access right grant, hand off app-side approval or XML export, or run the connection-gated 2FA KMD send when enabled. Also handles TSD hand-offs to the Tehtu app. Use when the user asks about KMD, VAT return, KMD INF, e-MTA access rights, or TSD filing.
 compatibility: Requires the connected Tehtu Accounts MCP tools (`list_companies` and `filing_read` tools; `prepare_vat_return_send` and `send_vat_return` only when the filer enabled `filing_send` for this connection).
 ---
 
@@ -24,11 +24,14 @@ send in Tehtu, with a passkey or a fresh sign-in.
 
 1. Confirm the company (`list_companies` -> exact name and `tenant_id`) and the
    month (`YYYY-MM`).
-2. Call `filing_readiness`, then `filing_preview`, with `filing_type: "KMD"` and
-   the `period`. Show the person the output and input VAT totals (including
-   information rows 5.2, 6, 6.1 and 7 when present for reverse-charged EU goods,
-   fixed assets or foreign services) exactly as returned, and every blocker in
-   Tehtu's words.
+2. Call `filing_readiness` and `filing_preview` in parallel in the same turn,
+   passing `tenant_id`, `filing_type: "KMD"`, and `period` to both. Show the
+   person the output and input VAT totals (including information rows 5.2, 6,
+   6.1 and 7 when present for reverse-charged EU goods, fixed assets or foreign
+   services) exactly as returned, and every blocker in Tehtu's words. If either
+   call fails or times out, stop the review and report the error. Never fill
+   in missing VAT figures. If the results disagree, report the discrepancy and
+   resolve it in Tehtu before proceeding to approval or sending.
 3. When `machine_available` is true and assistant sending is not being used,
    give the person `machine.approval_url` (or `approval_url` from
    `filing_kmd_status`): there they review the figures, lock the return, and
@@ -70,7 +73,7 @@ the return in e-MTA. Never repeat a send through a manual upload.
 
 ## 4. Before the first send: e-MTA access right
 
-Before the first send, guide the user through the e-MTA grant as the Claude
+Before the first send, guide the user through the e-MTA grant as the Tehtu connector
 guide does ("Sending from Tehtu and the e-MTA right"):
 
 1. A board member, or a person they authorised with the „Juriidilise isiku esindaja pakett“, signs in to e-MTA and chooses the company.

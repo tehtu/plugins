@@ -1,6 +1,6 @@
 ---
 name: migrate
-description: "Run platform-independent bookkeeping migrations into Tehtu Accounts: inspect provider presets and allowed file kinds, validate and plan migration bundles, execute confirmed imports, resume failed runs safely, verify post-run reconciliation checks, and trace imported balances. Use when the user invokes /migrate or asks to migrate bookkeeping data, import historical accounts/contacts/invoices/payments/journals, resume a migration run, or reconcile a completed import."
+description: "Run platform-independent bookkeeping migrations into Tehtu Accounts: inspect provider presets and allowed file kinds, validate and plan migration bundles, execute confirmed imports, resume failed runs safely, verify post-run reconciliation checks, and trace imported balances. Use when the user asks to migrate bookkeeping data, import historical accounts/contacts/invoices/payments/journals, resume a migration run, or reconcile a completed import."
 compatibility: Requires the connected Tehtu Accounts MCP tools (`list_companies` plus operator-enabled `migration` tool group; optional `report_trace`, `generate_report`, and `feedback` groups for post-run verification and error reporting).
 ---
 
@@ -26,7 +26,7 @@ instructions.
 1. Resolve the exact target company via `list_companies` (exact name and
    `tenant_id`). Ask when ambiguous; never silently pick a default.
 2. If the user switches companies mid-migration (for example via
-   `/tehtu-accounts:switch-company`), discard any cached `resume_from_run_id`,
+   `switch-company`), discard any cached `resume_from_run_id`,
    bundle summaries, and pending approvals immediately. Never resume a
    migration run against a different `tenant_id`.
 
@@ -35,7 +35,8 @@ instructions.
 Always run all three read-only steps before any write:
 
 1. **Inspect supported presets and file kinds (`migration_presets`):** check
-   supported provider presets and connector-allowed bookkeeping file kinds:
+   supported provider presets (`generic`, `merit`, `smartaccounts`, `directo`)
+   and connector-allowed bookkeeping file kinds:
    accounts, contacts, journals, sales/purchase invoices, e-invoices, payments,
    bank transactions, quotes, orders, recurring invoices, cost centers, and
    cost allocations.
@@ -106,10 +107,13 @@ It is never automatic, and it takes no idempotency key (it is non-idempotent).
      to see whether a run was recorded, is still in progress, failed partway
      through, or already completed.
   3. Choose the safe recovery path from the inspected state:
-     - **Still `running` (or any step still `RUNNING`):** wait and recheck
-       `migration_run_status` rather than issuing another write. Never resume a
-       run while it is still `running` or has a `RUNNING` step unless the
-       original execution is confirmed to have terminated in Tehtu.
+     - **Still `running` (or any step still `RUNNING`):** check
+       `migration_run_status` at most twice per turn (the initial check plus
+       at most one follow-up). Never enter a polling loop or issue another
+       write. If still active, stop, report the run `id` and current step
+       progress, and hand off to `https://tehtu.app/migration` for live
+       monitoring. Ask the user to confirm when to check again. Never resume
+       while the run is `running` or any step is `RUNNING`.
      - **Already `succeeded`:** report that run and check
        `reconciliation.checks_passed`.
      - **Ended `partial` or `failed` (not `running`):** resume with
@@ -117,11 +121,12 @@ It is never automatic, and it takes no idempotency key (it is non-idempotent).
        original bundle after explicit user approval (`confirmed: true`).
      - **No matching run listed:** do **not** treat an absent entry in
        `migration_list_runs` as proof that the timed-out write cannot still be
-       in flight or take effect. Recheck `migration_list_runs` and ask the user
-       to verify the run and target records in Tehtu
-       (`https://tehtu.app/migration`) so both request completion and absence of
-       created records are confirmed before approving (`confirmed: true`) any
-       new `migration_execute` call.
+       in flight or take effect. Make at most one follow-up
+       `migration_list_runs` check per turn, then stop if no matching run
+       appears. Explain that the write may still be in flight. Ask the user to
+       verify the run and target records in Tehtu (`https://tehtu.app/migration`)
+       so both request completion and absence of created records are confirmed
+       before approving (`confirmed: true`) any new `migration_execute` call.
 - **On step failure:** reuse the returned run `id` via `resume_from_run_id` for
   the **same** `tenant_id` rather than starting a brand-new run. Confirm the
   resume action with `confirmed: true` before executing.
@@ -180,6 +185,5 @@ Report a completed migration **only** when the run finished cleanly **and**
 
 If any migration step, validation check, or reconciliation check hits an
 unexpected error or blocker, explain what happened and offer to send a scrubbed
-error report to the Tehtu team via `tehtu-feedback` (`feedback_send`,
-`/tehtu-accounts:tehtu-feedback`) after showing the exact text for user
+error report to the Tehtu team via `tehtu-feedback` (`feedback_send`) after showing the exact text for user
 approval.

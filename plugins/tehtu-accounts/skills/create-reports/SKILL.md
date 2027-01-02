@@ -1,14 +1,13 @@
 ---
 name: create-reports
-description: Generate Tehtu Accounts financial reports (trial balance, balance sheet, income statement, cash flow), account balances, overdue receivables summaries, and report-balance provenance traces, and present them as interactive live or snapshot HTML Claude Artifacts, clean chat tables, or local files, with optional scheduled Artifact refreshes. Use when the user invokes /create-reports or asks for a P&L, balance sheet, cash flow, trial balance, financial health summary, overdue receivables, account balance, or to trace where a report figure comes from.
+description: Generate Tehtu Accounts financial reports (trial balance, balance sheet, income statement, cash flow), account balances, overdue receivables summaries, and report-balance provenance traces, and present them as inline reports, live or static HTML, chat tables or local files. Use when the user asks for a P&L, balance sheet, cash flow, trial balance, financial health summary, overdue receivables, account balance, or to trace where a report figure comes from.
 compatibility: Requires the connected Tehtu Accounts MCP tools (`list_companies`, `generate_report`, `get_account_balance`, `list_invoices`, `get_chart_of_accounts`; optional `report_trace` tools for provenance drills). Live Artifacts require Tehtu Accounts connected on claude.ai with artifact connectors enabled; otherwise reports render as snapshot Artifacts, chat tables, or local files. Cowork scheduled tasks are optional.
 ---
 
 # Create Tehtu financial reports
 
 Build accurate, grounded financial reports from Tehtu Accounts and present them
-as a Claude Artifact (using `references/report-snapshot-template.md`), a concise table in
-chat, or a local file. Report tools only read; never run write tools from this
+as an inline report, live Artifact, timestamped snapshot, chat table or local file. Report tools only read; never run write tools from this
 skill.
 
 ## Ground rules
@@ -54,11 +53,33 @@ skill.
   `cash_flow`.
 - **Single account balance:** resolve `account_id` from `get_chart_of_accounts`,
   then call `get_account_balance`.
-- **Overdue or open receivables / payables summary:** call `list_invoices` with
-  supported filters (`type`, `status`, `contact_id`, `from_date`, `to_date`,
-  `search`, `limit`) and paginate via `cursor` / `next_cursor` until all
-  matching pages are retrieved (never claim a complete aging total from only
-  page 1 when more pages exist).
+- **Overdue or open receivables / payables summary:** call `list_invoices`
+  with `limit: 200` on every call, `type: "SALES"` for receivables or
+  `type: "PURCHASE"` for payables, and explicit open `status` filters. Never
+  scan historical `PAID`, `DRAFT`, or `VOIDED` rows by omitting `status`.
+  - **Overdue only:** query `status: "OVERDUE"`. The server's overdue filter
+    also includes past-due partially paid invoices with an outstanding balance.
+  - **All open invoices:** query `OVERDUE`, `SENT`, and `PARTIALLY_PAID`.
+    Fetch the first pages in parallel when supported, one per status, then
+    advance active cursors round-robin. Merge and deduplicate by invoice ID:
+    these filters overlap, and records can change between calls. If duplicate
+    rows disagree on amounts or status, disclose that the data changed and
+    avoid claiming a reconciled total.
+  - **Bounded pagination:** use `cursor` / `next_cursor` with unchanged filters,
+    up to **5 pages (1,000 fetched rows) per status query** and **10 pages total
+    per summary**, counting initial pages. Stop requesting pages immediately
+    at either cap. If any query still has `next_cursor` or was not completed,
+    label the result **partial**, report only the fetched subtotal, offer
+    narrower `contact_id`, `from_date`, `to_date`, or overdue-only filters,
+    and link to `https://tehtu.app/reports`. A failed page also makes coverage
+    incomplete. Do not claim a complete aging total.
+  - **Amount and date basis:** compact rows return `total`, `amount_paid`,
+    `currency`, and `due_date`, not an outstanding field. Compute outstanding
+    as `total - amount_paid` using exact decimal arithmetic. Do not call
+    `get_invoice` per row. Keep currency subtotals separate and never subtract
+    invoice-currency payments from `base_total`. Age by `due_date` against an
+    explicitly stated current date. `from_date` / `to_date` filter issue dates,
+    not due dates; current invoice rows cannot reconstruct historical aging.
 - **Explain or trace a report number (`report_trace` group, when listed):**
   - `trace_account_balance`: trace one account's balance movements and
     outside-balance items (unmatched bank rows or drafts).
@@ -130,7 +151,7 @@ If the user needs filing evidence and Tehtu shows only annual report readiness o
 After delivering the report, offer **one** helpful next step relevant to the
 numbers (for example: tracing an unusual account balance with `report_trace`,
 inspecting overdue invoices, or checking unmatched bank rows with
-`/tehtu-accounts:bank-matching`).
+`bank-matching`).
 
 If the user asks to refresh a report Artifact automatically on a schedule (daily
 or weekly in Claude Cowork), read `references/scheduled-updates.md` first.

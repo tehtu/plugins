@@ -12,8 +12,8 @@ operated by OÜ HMB tech.
 
 > [!IMPORTANT]
 > Review previews, VAT rates, and accounting details before confirming any
-> write or email send. Tehtu Accounts never initiates bank transfers through
-> the connector. See the [Tehtu Privacy Policy](https://tehtu.com/privacy) and
+> write or email send. Recording a payment updates the books. A separate
+> pending LHV payment still needs a signature in the bank. See the [Tehtu Privacy Policy](https://tehtu.com/privacy) and
 > [Terms of Service](https://tehtu.com/terms).
 
 ## Plugins
@@ -23,6 +23,12 @@ operated by OÜ HMB tech.
 | [**tehtu-accounts**](plugins/tehtu-accounts) | Estonian bookkeeping in Tehtu Accounts: company setup, bookkeeping migration, live and snapshot financial reports, draft invoices, offers, bank matching, expenses, KMD VAT return checks, and connector feedback. | See `plugin.json` |
 
 ## Installation
+
+Choose one connection per client. The plugin includes the hosted Tehtu MCP
+connector. If you prefer a manual connection without the skills, follow
+[the setup guide](plugins/tehtu-accounts/SETUP.md#connect-without-installing-the-plugin).
+After sign-in, [check your profile and companies](plugins/tehtu-accounts/SETUP.md#check-the-connection)
+before changing records.
 
 ### Claude Code (one-step install)
 
@@ -90,11 +96,19 @@ Tehtu. Use one Tehtu connection: do not keep a duplicate manual entry for
 `https://tehtu.app/mcp` in `~/.gemini/config/mcp_config.json` alongside the
 plugin.
 
+## Independent checks with Estonia AI Kit
+
+Start with Tehtu MCP. If tax records or annual filing evidence are missing,
+follow [the verification guide](https://docs.tehtu.com/CLAUDE_GUIDE#estonia-ai-kit).
+[Estonia AI Kit](https://github.com/tehtu/estonia-ai-kit) is a separate installation.
+Verify the company, period and access before using it. Installing the plugin
+does not authorize a tax filing.
+
 ## Documentation and Links
 
 - **Tehtu website and app:** [tehtu.com](https://tehtu.com) · [Sign up / Sign in](https://tehtu.app/login?register=1)
 - **Plugin setup guide:** [plugins/tehtu-accounts/SETUP.md](plugins/tehtu-accounts/SETUP.md) · [Plugin README](plugins/tehtu-accounts/README.md)
-- **Claude and Codex guide:** [docs.tehtu.com/CLAUDE_GUIDE](https://docs.tehtu.com/CLAUDE_GUIDE) ([Estonian](https://docs.tehtu.com/et/CLAUDE_GUIDE))
+- **AI agent guide:** [docs.tehtu.com/CLAUDE_GUIDE](https://docs.tehtu.com/CLAUDE_GUIDE) ([Estonian](https://docs.tehtu.com/et/CLAUDE_GUIDE))
 - **MCP tools reference:** [docs.tehtu.com/MCP_TOOLS](https://docs.tehtu.com/MCP_TOOLS) ([Estonian](https://docs.tehtu.com/et/MCP_TOOLS))
 - **Getting started with an AI agent:** [docs.tehtu.com/GETTING_STARTED](https://docs.tehtu.com/GETTING_STARTED) ([Estonian](https://docs.tehtu.com/et/GETTING_STARTED))
 - **Accounting recipes:** [docs.tehtu.com/RECIPES](https://docs.tehtu.com/RECIPES) ([Estonian](https://docs.tehtu.com/et/RECIPES))

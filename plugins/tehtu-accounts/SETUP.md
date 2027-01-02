@@ -8,6 +8,10 @@ accounting tool is discovered from the hosted Tehtu MCP connector at
 
 ## Install the plugin
 
+Choose one connection per client. If you already use Tehtu MCP, check for a
+manual connection before enabling the bundled connector. Keep one active and
+start a new conversation after changing the setup.
+
 ### Claude Code (one-step install)
 
 ```text
@@ -64,6 +68,21 @@ report Artifacts (`references/live-report-template.md`) fall back automatically
 to static HTML snapshots (`references/report-snapshot-template.md`) or Markdown
 tables.
 
+### Connect without installing the plugin
+
+For Claude Code or Codex CLI, the optional [npm setup helper](https://docs.tehtu.com/CLAUDE_GUIDE)
+requires Node.js 22 or later and the selected client on your PATH.
+
+```sh
+npx -y @tehtu/cli@latest mcp add
+```
+
+Choose the client and sign in through its browser prompt. This configures
+the hosted server as `tehtu` without installing the skills. For a different
+client, use its HTTP MCP settings and `https://tehtu.app/mcp`. The separate
+[native Tehtu CLI](https://docs.tehtu.com/CLI_INSTALL) handles accounting
+commands and device sign-in.
+
 ## Prerequisites
 
 - A Tehtu account (open sign-up at `https://tehtu.app/login?register=1`) and
@@ -80,6 +99,25 @@ tables.
     invoice settings, and bank accounts.
   - **Email sending** (`accounting:send`, optional checkbox): send invoice
     emails, reminders, and offer emails when enabled by the operator.
+
+## Check the connection
+
+Choose **Read only** for a first check. Start a new conversation and ask the agent:
+
+> Check my Tehtu profile and list my companies. Wait for me to choose one.
+> Change nothing.
+
+Expect `get_profile` and `list_companies` to succeed. Use the chosen company's
+`id` as `tenant_id`. If authentication fails, sign in again. If a tool is
+missing, inspect `tools/list` on this connection and check the company, role,
+OAuth permissions and enabled features against the [MCP tool reference](https://docs.tehtu.com/MCP_TOOLS).
+Do not try to bypass a missing permission with a second connector.
+
+Clients may use `readOnlyHint`, `destructiveHint`, `idempotentHint` and
+`openWorldHint` to describe a tool's effects. These hints grant no access.
+Even a preview can require write permission. Follow the active schema and
+keep required approvals, including explicit confirmation for migration and
+reconciliation completion, in every confirmation mode.
 
 ## Connect Tehtu once
 
@@ -124,7 +162,7 @@ or `$tehtu-accounts:switch-company`):
 | `onboard` | `/tehtu-accounts:onboard` | `$tehtu-accounts:onboard` | Guided company setup, VAT onboarding, opening balances, intake email, employees, and next-step recommendation |
 | `switch-company` | `/tehtu-accounts:switch-company` | `$tehtu-accounts:switch-company` | Explicitly choose or switch the active company and clear prior IDs/approvals |
 | `create-reports` | `/tehtu-accounts:create-reports` | `$tehtu-accounts:create-reports` | Financial statements, account balances, overdue receivables, live and snapshot HTML report Artifacts, provenance tracing (`report_trace`), and optional scheduled updates |
-| `bank-matching` | `/tehtu-accounts:bank-matching` | `$tehtu-accounts:bank-matching` | Review bank transactions, match bank rows to payments or journal lines, record payments from EUR bank rows, and inspect reconciliations |
+| `bank-matching` | `/tehtu-accounts:bank-matching` | `$tehtu-accounts:bank-matching` | Review bank transactions, match bank rows to payments or journal lines, record payments from EUR bank rows, and complete eligible reconciliations after approval |
 | `kmd-filing` | `/tehtu-accounts:kmd-filing` | `$tehtu-accounts:kmd-filing` | Estonian VAT return (KMD) readiness, preview, status, e-MTA grant guide, conditional 2FA send, and TSD hand-off |
 | `migrate` | `/tehtu-accounts:migrate` | `$tehtu-accounts:migrate` | Platform-independent bookkeeping migration: presets, read-only validation/planning, always-confirmed execution, resume recovery, post-run reconciliation, and `report_trace` checks |
 | `tehtu-workflow` | `/tehtu-accounts:tehtu-workflow` | `$tehtu-accounts:tehtu-workflow` | Core bookkeeping workflow for invoices, offers, email sending, contacts, completed payments, expense drafts, credit notes, recurring templates, document review, purchase orders, and uncertain-write recovery |
@@ -132,6 +170,11 @@ or `$tehtu-accounts:switch-company`):
 | `tehtu-feedback` | `/tehtu-accounts:tehtu-feedback` | `$tehtu-accounts:tehtu-feedback` | Submit PII-scrubbed, user-approved connector feedback (`feedback_send`) to the Tehtu product team |
 
 ## Live and snapshot report Artifacts
+
+- **Inline reports (MCP Apps).** A compatible client can display the result of
+  `generate_report` with local account and month selection. This is a snapshot.
+  Ask for a new report to fetch fresh figures. If the client cannot display
+  the inline view, use a dated HTML snapshot or a table.
 
 - **Live Artifacts (`references/live-report-template.md`):** rerun `list_companies` and
   `generate_report` through the configured Tehtu Accounts connector on open and
@@ -156,10 +199,10 @@ Follow the [e-MTA CLI guide](https://github.com/tehtu/estonia-ai-kit/tree/main/c
 
 ## What stays in the Tehtu app
 
-- Live bank feed authorization and completing bank reconciliations.
-- SMTP password configuration, period locks, and member invitations.
+- Bank-side authorization, signing payments and changing completed reconciliations.
+- SMTP password configuration, member invitations and close-pack sign-off.
 - Employee personal identification codes and payout bank accounts.
 - Payroll returns (TSD), and KMD approval/sending unless the company's named
   filer explicitly enables assistant KMD sending (`filing_send`) with 2FA.
-- Bank transfers: recording a payment updates the books only and never initiates
-  a bank transfer.
+- Recording a payment only updates the books. An enabled LHV connection can
+  submit a separate pending payment for a person to sign in the bank.

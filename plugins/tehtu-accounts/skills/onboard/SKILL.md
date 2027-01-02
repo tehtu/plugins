@@ -1,6 +1,6 @@
 ---
 name: onboard
-description: "Set up a company in Tehtu Accounts: check what is missing in setup, create a company, configure company profile, VAT registration, accounting defaults, ledger and bank accounts, payment accounts, invoice settings and numbering, opening balances, intake email forwarding, and employees, or hand off steps that stay in Tehtu (live bank connection, SMTP password, period lock, member invites). Then suggest one concrete next workflow based on the company's state. Use when the user invokes /onboard or /configure, asks to set up or get started with Tehtu, or wants to check setup readiness."
+description: "Set up a company in Tehtu Accounts: check what is missing in setup, create a company, configure company profile, VAT registration, accounting defaults, ledger and bank accounts, payment accounts, invoice settings and numbering, opening balances, intake email forwarding, and employees, or hand off steps that stay in Tehtu (live bank connection, SMTP password, period lock, member invites). Then suggest one concrete next workflow based on the company's state. Use when the user asks to set up or get started with Tehtu, or wants to check setup readiness."
 compatibility: Requires the connected Tehtu Accounts MCP tools (`list_companies`, `get_setup_status`, `get_company_settings`, `get_setup_link`, plus operator-enabled setup groups when writing).
 ---
 
@@ -221,9 +221,9 @@ duplicates (`ACCOUNT_CODE_EXISTS`, `BANK_ACCOUNT_EXISTS`). After an uncertain
 When setup is complete or the user finishes their setup task, summarize what was
 updated and suggest **one** relevant next step based on the company's current
 state:
-- migrating historical bookkeeping data from another system -> `/tehtu-accounts:migrate`;
-- unmatched bank rows or connected bank accounts -> `/tehtu-accounts:bank-matching`;
-- ready to review financial health or balances -> `/tehtu-accounts:create-reports`;
-- VAT-registered company near month-end -> `/tehtu-accounts:kmd-filing`;
+- migrating historical bookkeeping data from another system -> `migrate`;
+- unmatched bank rows or connected bank accounts -> `bank-matching`;
+- ready to review financial health or balances -> `create-reports`;
+- VAT-registered company near month-end -> `kmd-filing`;
 - ready to issue a quote or draft invoice -> draft an invoice or offer with
   `tehtu-workflow`.

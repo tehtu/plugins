@@ -26,6 +26,14 @@ Ask only for missing items in a single concise message:
   `list_companies`, `generate_report`, `get_account_balance`, `list_invoices`,
   and read-only `report_trace` tools. They never create drafts, record payments,
   change settings, or send emails.
+- Scheduled invoice summaries follow `create-reports/SKILL.md`: use
+  `limit: 200`, explicit `type` and open `status` filters, deduplicate invoice
+  IDs, and never fetch every invoice's details. Count initial pages toward
+  the caps of 5 pages per status and 10 pages total per summary. Query each
+  status's first page before advancing cursors round-robin. If a cursor remains at
+  a cap or a page fails, label the fetched subtotal partial, offer narrower
+  filters, and link to `https://tehtu.app/reports`. Keep currencies separate
+  and compute `total - amount_paid` with exact decimal arithmetic.
 - Wait for explicit user confirmation of the cadence, time, company, and report
   scope before creating the scheduled task.
 - Never claim an existing static snapshot Artifact refreshes automatically on
