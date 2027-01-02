@@ -90,6 +90,49 @@ Tehtu. Use one Tehtu connection: do not keep a duplicate manual entry for
 `https://tehtu.app/mcp` in `~/.gemini/config/mcp_config.json` alongside the
 plugin.
 
+### Other AI clients (`tehtu-setup` / `@tehtu/cli`)
+
+To connect harnesses outside the plugin marketplaces — or configure MCP with a
+single command — use the zero-install `@tehtu/cli` setup helper (`tehtu-setup`
+when installed globally):
+
+```sh
+# Configure Tehtu MCP for a supported AI client
+npx -y @tehtu/cli@latest mcp add --client <harness>
+
+# Headless or SSH RFC 8628 device-code sign-in (no native CLI required)
+npx -y @tehtu/cli@latest auth device --mcp
+```
+
+Supported `--client` targets are `claude`, `codex`, `antigravity`
+(`~/.gemini/config/mcp_config.json`), `cursor`, `vscode`, `gemini`, `opencode`,
+`cline`, and `generic` (JSON output). `tehtu-setup` inspects existing config
+files before writing, exits with `CONFLICT` instead of overwriting unrecognized
+`tehtu` entries, and warns when a plugin connector and a manual
+`https://tehtu.app/mcp` entry would duplicate tools. Keep only one Tehtu MCP
+connection per client.
+
+Installing `@tehtu/cli` globally registers `tehtu-setup` on `PATH` (never
+`tehtu`), so it coexists cleanly with the native `tehtu` CLI.
+
+### Native Tehtu CLI (`tehtu`)
+
+For accounting automation and scoped company API keys, install the signed
+native `tehtu` CLI (notarized on macOS, Authenticode-signed on Windows) without
+OS security warnings:
+
+```sh
+# macOS and Linux (Homebrew)
+brew install tehtu/tap/tehtu
+
+# Windows (winget)
+winget install Tehtu.CLI
+```
+
+Checksum-verified shell and PowerShell install scripts are also available in
+the [CLI Install Guide](https://docs.tehtu.com/CLI_INSTALL). Both `tehtu` and
+`tehtu-setup` can be installed side by side with zero `PATH` collisions.
+
 ## Documentation and Links
 
 - **Tehtu website and app:** [tehtu.com](https://tehtu.com) · [Sign up / Sign in](https://tehtu.app/login?register=1)
