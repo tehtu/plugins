@@ -7,8 +7,8 @@ compatibility: Requires the connected Tehtu Accounts MCP tools (`list_companies`
 # Bookkeeping migration
 
 Use the connected Tehtu MCP server's discovered tool schemas as the contract.
-The `migration` and `report_trace` tool groups are available only when enabled
-by the operator:
+Check the active tool list for migration and report traces. A client filter
+can hide tools that the service supports.
 
 - If the `migration` tool group is not listed, stop immediately and point the
   user to `https://tehtu.app/migration` in Tehtu (legacy `/migration/service`
@@ -176,7 +176,9 @@ Report a completed migration **only** when the run finished cleanly **and**
 5. **Trace balances and journals with `report_trace` (when listed):** use
    `trace_account_balance` to inspect imported account movements and
    outside-balance items, and `trace_journal_entry` to verify linked payments,
-   invoices, and balanced lines on migrated journals. Report any `withheld`
+   invoices, and balanced lines on migrated journals. Keep the cutover date
+   fixed. Use the movement’s `journal_entry_id` as `entry_id`. A filtered page
+   or unfinished trace cannot establish that an entry is missing. Report any `withheld`
    count or `EMPLOYEE_ENTRY_WITHHELD` refusal plainly with the returned
    `tehtu_url`. If `report_trace` is not enabled on the connected server, point
    the user to `https://tehtu.app/reports`.

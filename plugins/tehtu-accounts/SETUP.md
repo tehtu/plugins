@@ -119,6 +119,18 @@ Even a preview can require write permission. Follow the active schema and
 keep required approvals, including explicit confirmation for migration and
 reconciliation completion, in every confirmation mode.
 
+## Limit the tool list for one workflow
+
+The bundled connection requests the usual catalogue. For a manual HTTP client
+that supports custom headers, send `X-MCP-Toolsets: reporting,readonly` on
+every request to `https://tehtu.app/mcp`. Check `tools/list` for the expected
+reads and absence of writes. A client or older server that ignores the header
+may still show the full list. Choose **Read only** at consent to limit permissions.
+
+For migration checks, use `migration,reporting,readonly`. Remove the filter
+to return to the normal list and refresh discovery before changing workflows.
+Keep a single connection active.
+
 ## Connect Tehtu once
 
 Do not add a second manual MCP connection for `https://tehtu.app/mcp` alongside

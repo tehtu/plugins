@@ -82,11 +82,16 @@ skill.
     not due dates; current invoice rows cannot reconstruct historical aging.
 - **Explain or trace a report number (`report_trace` group, when listed):**
   - `trace_account_balance`: trace one account's balance movements and
-    outside-balance items (unmatched bank rows or drafts).
+    outside-balance items (unmatched bank rows or drafts). Match the report
+    and dates. Use `as_of_date` for a balance or both `start_date` and
+    `end_date` for `income_statement`. When `has_more` is true, advance by
+    `offset + limit` even on an empty screened page. Mark unfinished work
+    partial. Never add the repeated summary totals across pages.
   - `trace_retained_earnings`: break down Balance Sheet retained earnings as of
     a date into cumulative revenue and expense accounts, then drill into any
     account with `trace_account_balance`.
-  - `trace_journal_entry`: inspect one journal entry's balanced lines, linked
+  - `trace_journal_entry`: use the selected movement's `journal_entry_id`
+    as `entry_id` for the same company. Inspect its balanced lines, linked
     bank transactions, reconciliations, payments, invoices, supporting
     documents, and corrections.
   - Report any `withheld` count or `EMPLOYEE_ENTRY_WITHHELD` refusal plainly
