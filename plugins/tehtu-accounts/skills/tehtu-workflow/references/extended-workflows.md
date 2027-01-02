@@ -181,10 +181,14 @@ sentence).
   `CONNECTOR_COUNT_WITHHELD`), `checks_not_run` always lists receipt and bank
   completeness, and results do not state that books are complete or error-free.
 - **Platform-independent migration (`migration`):** delegated to the dedicated
-  `migrate` skill (`/tehtu-accounts:migrate`), which covers `migration_presets`,
-  `migration_validate`, `migration_plan`, always-confirmed `migration_execute`,
-  timeout recovery, `resume_from_run_id` and `MIGRATION_STEP_FILE_CHANGED`
-  recovery, post-run reconciliation checks, and `report_trace` verification.
+  `migrate` skill (`/tehtu-accounts:migrate`), which covers all four provider
+  presets (`generic`, `merit`, `smartaccounts`, `directo`), connector-allowed
+  non-PII datasets, `migration_presets`, `migration_validate`,
+  `migration_plan`, always-confirmed `migration_execute`, mixed e-invoice mode
+  (`e_invoice_contact_mode: "both"`), `get_setup_link` web hand-offs, unified
+  CLI `tehtu migration sync`, timeout recovery, `resume_from_run_id` and
+  `MIGRATION_STEP_FILE_CHANGED` recovery, post-run reconciliation checks, and
+  `report_trace` verification.
 - **Error and connector feedback (`feedback`):** whenever any Tehtu tool call
   returns an unexpected error, wrong result, or missing capability, offer to
   report it via `tehtu-feedback` (`feedback_send` on
