@@ -46,9 +46,12 @@ inside a Codex session) to complete browser OAuth with Tehtu. Use one Tehtu
 connection: do not keep both the plugin connector and a manual
 `codex mcp add tehtu` connection at the same time.
 
-In Codex, live report Artifacts (`references/live-report-template.md`, which
-require claude.ai connector Artifacts) automatically fall back to static HTML
-snapshots (`references/report-snapshot-template.md`) or Markdown tables.
+On hosts that support MCP Apps (`io.modelcontextprotocol/ui`), live reports
+render inline via the hosted `ui://` resource on `https://tehtu.app/mcp`. In
+terminal or non-UI Codex CLI sessions without MCP Apps rendering, live reports
+automatically fall back to static HTML snapshots
+(`references/report-snapshot-template.md`) or Markdown tables labeled with
+their exact snapshot timestamp.
 
 ### Google Antigravity (AGY)
 
@@ -59,10 +62,12 @@ After installing, open **Settings → Customizations → Installed MCP Servers**
 (or **Additional Options (...) → MCP Servers**) and click **Authenticate** next
 to `tehtu` to complete browser OAuth with Tehtu. Use one Tehtu connection: do
 not keep a duplicate manual entry for `https://tehtu.app/mcp` in
-`~/.gemini/config/mcp_config.json` alongside the plugin. In Antigravity, live
-report Artifacts (`references/live-report-template.md`) fall back automatically
-to static HTML snapshots (`references/report-snapshot-template.md`) or Markdown
-tables.
+`~/.gemini/config/mcp_config.json` alongside the plugin. On hosts that support
+MCP Apps (`io.modelcontextprotocol/ui`), live reports render inline via
+`https://tehtu.app/mcp`; in Antigravity sessions without MCP Apps UI support,
+live reports fall back automatically to static HTML snapshots
+(`references/report-snapshot-template.md`) or Markdown tables labeled with
+their exact snapshot timestamp.
 
 ## Prerequisites
 
@@ -131,19 +136,20 @@ or `$tehtu-accounts:switch-company`):
 | `tehtu-invoice-vat-mismatch` | `/tehtu-accounts:tehtu-invoice-vat-mismatch` | `$tehtu-accounts:tehtu-invoice-vat-mismatch` | Supplier invoice VAT rounding differences (up to 0.50 EUR) with rounding row and disclosure |
 | `tehtu-feedback` | `/tehtu-accounts:tehtu-feedback` | `$tehtu-accounts:tehtu-feedback` | Submit PII-scrubbed, user-approved connector feedback (`feedback_send`) to the Tehtu product team |
 
-## Live and snapshot report Artifacts
+## Live and snapshot reports
 
-- **Live Artifacts (`references/live-report-template.md`):** rerun `list_companies` and
-  `generate_report` through the configured Tehtu Accounts connector on open and
-  on Refresh. Requires Tehtu Accounts under **Settings → Connectors** on
-  claude.ai and artifact connectors enabled under **Settings → Capabilities**.
-  When sharing a live Artifact, **"Viewer's access"** runs queries under each
-  viewer's own Tehtu connection, whereas **"Your access"** queries Tehtu using
-  the publisher's connection and shows results to anyone who can open the share
-  link (use a static snapshot if you do not want to share live connector access).
-- **Snapshot Artifacts (`references/report-snapshot-template.md`):** static self-contained HTML
-  showing exact Tehtu figures as of generation time; they do not auto-refresh
-  when reopened.
+- **Live MCP App reports (`io.modelcontextprotocol/ui`, `references/live-report-template.md`):**
+  served from `https://tehtu.app/mcp` as a read-only `ui://` resource linked via
+  `_meta.ui.resourceUri`. On MCP Apps-capable hosts (such as Claude, ChatGPT,
+  VS Code Copilot, and Cursor), the report renders inline and reruns
+  `list_companies` and `generate_report` over standard MCP Apps JSON-RPC 2.0 on
+  open and on Refresh using the viewer's authenticated Tehtu OAuth session.
+  Company names and figures are withheld until `list_companies` confirms access
+  to the pinned `tenant_id`.
+- **Snapshot reports (`references/report-snapshot-template.md`):** static
+  self-contained HTML (or Markdown tables in terminal/non-UI hosts) showing
+  exact Tehtu figures labeled with their snapshot timestamp; they do not
+  auto-refresh when reopened.
 - **Scheduled updates (Claude Cowork):** ask `/tehtu-accounts:create-reports` to
   set up a strictly read-only recurring task (daily, weekdays, or weekly) that
   generates a fresh snapshot with current Tehtu data.
