@@ -148,6 +148,12 @@ or `$tehtu-accounts:switch-company`):
   set up a strictly read-only recurring task (daily, weekdays, or weekly) that
   generates a fresh snapshot with current Tehtu data.
 
+## Optional checks outside Tehtu
+
+[Estonia AI Kit](https://github.com/tehtu/estonia-ai-kit) is an optional, separate installation for checking e-MTA records and public annual report status. Start with Tehtu MCP. Use the kit for missing evidence only after verifying the company, period and independent access. If local tools are unavailable, ask the person to check the official portal. The kit adds no permissions to Tehtu.
+
+Follow the [e-MTA CLI guide](https://github.com/tehtu/estonia-ai-kit/tree/main/cli/emta) or [RIK annual report guide](https://github.com/tehtu/estonia-ai-kit/blob/main/mcp/rik/ANNUAL.md). Check installed commands before use. Keep authentication, private links, exports and receipts out of chat.
+
 ## What stays in the Tehtu app
 
 - Live bank feed authorization and completing bank reconciliations.

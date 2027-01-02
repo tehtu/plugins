@@ -64,8 +64,9 @@ If the user asks to file a KMD:
 
 ## 3. TSD declarations
 
-A TSD is sent only in the Tehtu app. TSD is not available through the Claude
-connector; point the user to **TSD declarations** in Tehtu.
+When listed, use `filing_tsd_status` to check the payment month. For sending
+payment data, point the person to **TSD declarations** in Tehtu. They confirm
+the return in e-MTA. Never repeat a send through a manual upload.
 
 ## 4. Before the first send: e-MTA access right
 
@@ -80,3 +81,7 @@ guide does ("Sending from Tehtu and the e-MTA right"):
 Then an owner or admin presses **Access granted** in that dialog: a TSD is not
 sent before that; for a KMD it is optional, but EMTA refuses the upload without
 the right. Never record, confirm, or withdraw that statement for the user.
+
+## Independent e-MTA checks
+
+After checking Tehtu, use the [Estonia AI Kit e-MTA CLI](https://github.com/tehtu/estonia-ai-kit/tree/main/cli/emta) for separately authorised reads only. Verify company and period. Compare simple KMD6 main forms with `emta kmd compare` and check KMD INF separately. Use `emta tsd list` and `emta tsd show` for the applicable submitted version. Only a single initial equity contribution with zero prior balance and zero tax fits `emta tsd compare-contribution`. Never use the kit to send KMD or TSD, clear a blocker or retry an uncertain send. Verify the official result before reporting filing.

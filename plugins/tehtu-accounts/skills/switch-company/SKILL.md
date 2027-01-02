@@ -27,3 +27,5 @@ compatibility: Requires the connected Tehtu Accounts MCP tools (`list_companies`
    preview digests, and write approvals from the previous company. Never resume
    a migration run against another `tenant_id`. Use the newly selected
    `tenant_id` for every subsequent tool call.
+
+A Tehtu switch does not change an Estonia AI Kit session. Discard prior evidence and approvals. Before another external read, match the selected registry code to the represented company in e-MTA or the RIK query. Stop on any mismatch. Never switch during a filing.

@@ -366,3 +366,7 @@ Stop the write workflow and inspect existing records first.
   new run. See the `migrate` skill for full recovery rules.
 - On authorization failures, explain what reconnection or permission change is
   needed; never bypass company access, period locks, or accounting guards.
+
+## External evidence
+
+Start with the listed Tehtu MCP reads and check the authorised Tehtu app or CLI for missing information. For evidence only e-MTA or the e-Business Register can supply, explain the gap and use [Estonia AI Kit](https://github.com/tehtu/estonia-ai-kit) for a separately authorised read. Verify the registry code and period independently. Keep credentials and raw evidence private. Return the source, date and discrepancies. Stop on denied access, conflicting identities or uncertain results. Never work around permissions, retry a write through another route or infer authority to import, pay, sign or file.

@@ -80,6 +80,8 @@ calendar bounds after a fiscal settings refusal. Use a returned CLI handoff only
 with the same company and independently checked effective permissions. These
 reads authorize no close, carry-forward posting or filing.
 
+If the user needs filing evidence and Tehtu shows only annual report readiness or a draft, check the exact period and registry code via the separately authorised [Estonia AI Kit RIK tools](https://github.com/tehtu/estonia-ai-kit/blob/main/mcp/rik/ANNUAL.md). Use `get_annual_report_status`. Stop on `UNKNOWN`. For `NOT_FILED`, check existing drafts and pending submissions. For `VALID`, retain the date and check the portal receipt before asserting which figures were accepted. Compare both periods with `compare_micro_report` only for supported micro reports. Leave approval, signature and submission to the person in the portal.
+
 ## 2. Choose presentation format
 
 - **Inline MCP report.** For monthly income comparisons over 1 to 12 complete

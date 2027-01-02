@@ -34,6 +34,8 @@ step-by-step installation and sign-in instructions for:
   **Settings → Customizations → Installed MCP Servers** and click
   **Authenticate** next to `tehtu` to sign in with Tehtu via browser OAuth.
 
+[Estonia AI Kit](https://github.com/tehtu/estonia-ai-kit) is an optional, separate installation for checking e-MTA records and public annual report status. Start with Tehtu MCP. Use the kit for missing evidence only after verifying the company, period and independent access. If local tools are unavailable, ask the person to check the official portal. The kit adds no permissions to Tehtu.
+
 ## Readiness
 
 This plugin is published via the public `tehtu/plugins` GitHub marketplace.

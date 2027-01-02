@@ -190,3 +190,9 @@ sentence).
   report it via `tehtu-feedback` (`feedback_send` on
   `POST /api/v1/me/feature-requests`, scrubbed of all company/customer PII and
   UUIDs, and sent only after the user approves the shown text).
+
+## Tax evidence outside Tehtu
+
+After Tehtu reads, use the [Estonia AI Kit e-MTA CLI](https://github.com/tehtu/estonia-ai-kit/tree/main/cli/emta) only for separately authorised checks. Match the company with `--company`. Use `emta balance --as-of` for the closing date, `emta prepayment` for movements and `emta claims` for current totals. Check tax, period and available credit separately before any payment preview.
+
+For 2026 health-only INF 14 Part III, Tehtu's `get_inf14_status` checks export requirements. Use `emta inf14 check` with the reviewed XML and `emta inf14 status` for the exact company and year. Do not import or submit under review authority. Verify a matching XML export, `Confirmed` and the registration number before reporting success.
